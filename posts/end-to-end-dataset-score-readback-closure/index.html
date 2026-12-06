@@ -1,0 +1,463 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>全季收官：为什么单条 Trace 通了不算完，必须验完 Dataset Score 回读？ · TreeEval</title><meta name="description" content="在 Langfuse 界面看到第一条绿灯 Trace，常让团队误以为评测工程已经闭环。等到拉起 200 道回归题做发版门禁时，网关偶发超时漏掉 20 道长上下文难例，其余 180 道简单题全对，朴素脚本竟输出 ..."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/end-to-end-dataset-score-readback-closure/#article","url":"https://treeeval.github.io/posts/end-to-end-dataset-score-readback-closure/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/end-to-end-dataset-score-readback-closure/"},"headline":"全季收官：为什么单条 Trace 通了不算完，必须验完 Dataset Score 回读？","description":"在 Langfuse 界面看到第一条绿灯 Trace，常让团队误以为评测工程已经闭环。等到拉起 200 道回归题做发版门禁时，网关偶发超时漏掉 20 道长上下文难例，其余 180 道简单题全对，朴素脚本竟输出 ...","datePublished":"2026-11-29","dateModified":"2026-11-29","inLanguage":"zh-CN","keywords":["Langfuse实战","评测契约","可观测性"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>全季收官：为什么单条 Trace 通了不算完，必须验完 Dataset Score 回读？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-11-29</span>  <span>·</span> <span>约 11 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Langfuse实战</span><span class="tag-chip">#评测契约</span><span class="tag-chip">#可观测性</span> </div> </header> <div class="prose" id="article-prose"> <p>在 Langfuse 界面看到第一条绿灯 <code translate="no" class="notranslate">Trace</code>，常让团队误以为评测工程已经闭环。等到拉起 <code translate="no" class="notranslate">200</code> 道回归题做发版门禁时，网关偶发超时漏掉 <code translate="no" class="notranslate">20</code> 道长上下文难例，其余 <code translate="no" class="notranslate">180</code> 道简单题全对，朴素脚本竟输出 <code translate="no" class="notranslate">100.0% PASS</code>——既漏了十分之一分母，也没察觉队列重试把部分题目重复打了两遍分。</p>
+<p>作为《三分钟看懂一次评测 · 第三季》第 21 期收官篇，本文基于 <strong>Langfuse v4（v4.79+）官方数据模型与 Python SDK v5（OpenTelemetry 底座）</strong>，走完从单点追踪走向可复核发版证据的合龙工序：<strong>冻结 <code translate="no" class="notranslate">Dataset</code> 快照 → <code translate="no" class="notranslate">item.run()</code> 绑定运行与调用树 → 确定性 <code translate="no" class="notranslate">score_id</code> 幂等写分 → 同标识 API 回读核准完整分母</strong>，并收束全季 21 期四大工程支柱。</p>
+<hr>
+<h2 id="一适用边界何时不必搬出重型四实体回读对账门禁">一、适用边界：何时不必搬出重型四实体回读对账门禁？</h2>
+<ol>
+<li><strong>单笔线上客诉排障</strong>：目标只是定位某次具体请求的检索切片或工具入参，直接按 <code translate="no" class="notranslate">LF-01 / LF-02</code> 用 32 位 <code translate="no" class="notranslate">trace_id</code> 回读单棵调用树即可，无需创建实验 <code translate="no" class="notranslate">run</code>。</li>
+<li><strong>早期提示词草稿试探</strong>：连固定输入与参考标准尚未成型时，强建冻结 <code translate="no" class="notranslate">Dataset</code> 只会增加维护成本。</li>
+<li><strong>缺少受保护凭据的离线预演</strong>：没有真实项目 Public/Secret Key 时，任何示意 JSON、<code translate="no" class="notranslate">HTTP 401</code> 或 <code translate="no" class="notranslate">/api/public/health 200</code> 都不能替代同轮写入与回读证据，此时 <code translate="no" class="notranslate">Dataset run</code>、<code translate="no" class="notranslate">Score</code> 写入、回读与比较结论必须诚实停在 <strong><code translate="no" class="notranslate">BLOCKED</code></strong>。</li>
+</ol>
+<hr>
+<h2 id="二单条假闭环反模式-vs-langfuse-v4-四实体幂等回读与全季收束">二、单条假闭环反模式 vs Langfuse v4 四实体幂等回读与全季收束</h2>
+<h3 id="01单条幻觉一条绿灯-trace-为何远不算发版证据">01｜单条幻觉：一条绿灯 <code translate="no" class="notranslate">Trace</code> 为何远不算发版证据？</h3>
+<p><code translate="no" class="notranslate">LF-01</code> 单条回读仅证单笔上报可达。扩展到批量发版回归时，缺血缘约束会爆发三处静默坏账：① <strong>孤儿追踪</strong>：未挂载 <code translate="no" class="notranslate">DatasetItem</code> 与运行标识，无法回查预期答案；② <strong>重试重分</strong>：漏传确定性 <code translate="no" class="notranslate">score_id</code>，队列重投刷出双倍高分扭曲均值；③ <strong>漏分母冒充满分</strong>：<code translate="no" class="notranslate">200</code> 题漏掉 <code translate="no" class="notranslate">20</code> 道超时题却按 <code translate="no" class="notranslate">180/180</code> 报出满分——在门禁中，<strong>漏跑绝不等于通过（<code translate="no" class="notranslate">missing != pass</code>）</strong>。</p>
+<h3 id="02四实体血缘总线对齐-v4-实验读写路径与官方-source-枚举">02｜四实体血缘总线：对齐 v4 实验读写路径与官方 <code translate="no" class="notranslate">source</code> 枚举</h3>
+<p>真闭环靠四级实体互锁，并严格遵守官方契约：</p>
+<ul>
+<li><strong>冻结条件</strong>：固定 <code translate="no" class="notranslate">Dataset</code> 版本、Prompt <code translate="no" class="notranslate">label</code>、模型参数、SDK/评估器版本与 commit，变一项即开新 <code translate="no" class="notranslate">run</code>。</li>
+<li><strong>创建 <code translate="no" class="notranslate">run</code> 路径</strong>：据官方 Experiments 数据模型，创建新运行走 <strong>SDK（<code translate="no" class="notranslate">item.run()</code> / <code translate="no" class="notranslate">run_experiment</code>）、UI 或 OTel</strong>；<strong>没有创建新 experiment run 的公开 REST 端点</strong>，旧 <code translate="no" class="notranslate">POST /api/public/dataset-run-items</code> 已废弃。失败样本也必须绑定状态原样留痕。</li>
+<li><strong>确定性 <code translate="no" class="notranslate">Score</code> 与三类来源</strong>：新代码走 SDK <code translate="no" class="notranslate">create_score(..., score_id=...)</code>（<code translate="no" class="notranslate">POST /api/public/scores</code>）。Score 分 <code translate="no" class="notranslate">NUMERIC / CATEGORICAL / BOOLEAN / TEXT</code> 四类，底层 <code translate="no" class="notranslate">source</code> 仅自动设为 <strong><code translate="no" class="notranslate">API</code> / <code translate="no" class="notranslate">EVAL</code> / <code translate="no" class="notranslate">ANNOTATION</code></strong> 三值，代码规则、自动裁判与人工标注严禁混成一个数字。</li>
+</ul>
+<h3 id="03对账剖面刮开-100-假绿灯与-20x-分母放大镜">03｜对账剖面：刮开 <code translate="no" class="notranslate">100%</code> 假绿灯与 <code translate="no" class="notranslate">2.0x</code> 分母放大镜</h3>
+<p>刮开表层 <code translate="no" class="notranslate">100.0%</code> 报表：先凭 <code translate="no" class="notranslate">run_id:item_id:metric:ver</code> 幂等覆盖清空 <code translate="no" class="notranslate">+14</code> 行重试脏分；再用 <code translate="no" class="notranslate">2.0x</code> 放大镜核验分母，一旦回读样本数出现 <code translate="no" class="notranslate">180 != 200</code>，整轮直接判为 <strong><code translate="no" class="notranslate">UNSCORABLE / BLOCKED</code></strong>。</p>
+<h3 id="04终验合龙对账天平配平点亮全季-21-期四象限飞轮">04｜终验合龙：对账天平配平点亮全季 21 期四象限飞轮</h3>
+<p>推演台上，左盘为冻结题库预期数 <code translate="no" class="notranslate">200</code>，右盘为 <code translate="no" class="notranslate">flush()</code> 后按同一 <code translate="no" class="notranslate">run_id</code> 实测回读数。首轮 <code translate="no" class="notranslate">180/200</code> 压偏横梁触发 <code translate="no" class="notranslate">BLOCKED</code>；补齐重跑达成 <code translate="no" class="notranslate">200 == 200</code> 配平后，中心主销钉落锁，正式点亮全季四大工程象限飞轮。</p>
+<h3 id="05验收脚本九行核心逻辑打通写入刷盘与-v4-回读">05｜验收脚本：九行核心逻辑打通写入、刷盘与 v4 回读</h3>
+<p>按 v4 API 迁移映射，实验与运行项回读统一走 <strong><code translate="no" class="notranslate">GET /api/public/experiments</code></strong> 与 <strong><code translate="no" class="notranslate">/experiment-items</code></strong>，评分回读统一走 <strong><code translate="no" class="notranslate">GET /api/public/v3/scores</code></strong>。退出前必调 <code translate="no" class="notranslate">lf.flush()</code> 排空缓冲，再用同一 <code translate="no" class="notranslate">run_id</code> 断言 <code translate="no" class="notranslate">预期题数 == 关联 Trace 数 == 唯一 Score 数</code>。</p>
+<h3 id="06分母矩阵200--3-正交拆维对账与结论外推红线">06｜分母矩阵：<code translate="no" class="notranslate">200 × 3</code> 正交拆维对账与结论外推红线</h3>
+<p>先逐题核清输入、输出、各维 <code translate="no" class="notranslate">Score</code>、错误与时间戳，再分列汇总 <code translate="no" class="notranslate">BOOLEAN</code>、<code translate="no" class="notranslate">CATEGORICAL</code> 与 <code translate="no" class="notranslate">NUMERIC</code>。切记：<strong>平均分只描述当前这组冻结样本与这套口径，绝不能外推写成“模型全面更好”</strong>。</p>
+<h3 id="07全景蓝图第三季-21-期四大工程支柱总收束">07｜全景蓝图：第三季 21 期四大工程支柱总收束</h3>
+<p>全季 21 期至此完整咬合为四层架构栈：</p>
+<ol>
+<li><strong>可观测与语义成本底座（<code translate="no" class="notranslate">LF-01..03, 07</code>）</strong>：单条回读、并发瀑布图、五类语义 <code translate="no" class="notranslate">Observations</code>、FinOps 缓存分级单价与 <code translate="no" class="notranslate">TTFT</code> 拆账。</li>
+<li><strong>版本、回归集与评分飞轮（<code translate="no" class="notranslate">LF-04..06, 08, 11, 12</code>）</strong>：Prompt 标签热切、冻结 <code translate="no" class="notranslate">Dataset</code>、三层评分漏斗、显隐式反馈、帕累托选型与 15 分钟免疫 SOP。</li>
+<li><strong>生产治理、熔断与 CI 门禁（<code translate="no" class="notranslate">LF-09, 10, 15</code>）</strong>：出口 <code translate="no" class="notranslate">mask</code> 脱敏降采样、Agent 双熔断与四道门禁汇总 <code translate="no" class="notranslate">ci-passed</code>。</li>
+<li><strong>六组件自托管与网关终验（<code translate="no" class="notranslate">LF-13, 14, 16..21</code>）</strong>：六组件异步管线、四轮锁版、v4 单表 OTel、就绪探针、AI Gateway、<code translate="no" class="notranslate">%3D</code> / <code translate="no" class="notranslate">force_flush()</code> 与 <code translate="no" class="notranslate">Dataset Score</code> 回读终验。</li>
+</ol>
+<hr>
+<h2 id="三可直接复用的-python-sdk-v5-终极闭环对账脚本示例代码">三、可直接复用的 Python SDK v5 终极闭环对账脚本（示例代码）</h2>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># verify_dataset_score_loop.py —— 四实体绑定 + 幂等写分 + v4 同标识回读（教学示例）</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> time</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> httpx</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> Langfuse</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">HOST</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os.getenv(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_HOST"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"https://langfuse.example.org"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">PK</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os.getenv(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_PUBLIC_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"pk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">SK</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os.getenv(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_SECRET_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">lf </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> Langfuse(</span><span style="color:#E36209;--shiki-dark:#FFAB70">public_key</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">PK</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">secret_key</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">SK</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">host</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">HOST</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">release</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"s3-lf21-rc1"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> verify_experiment_closure</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(dataset_name: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, run_id: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> PK</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.endswith(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> SK</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.endswith(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        raise</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> RuntimeError</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"BLOCKED: 缺少受保护凭据，run/Score/回读全部停在 BLOCKED"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    dataset </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> lf.get_dataset(dataset_name)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    expected_sids: set[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> set</span><span style="color:#24292E;--shiki-dark:#E1E4E8">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> dataset.items:</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">        # 官方路径：SDK item.run() 绑定执行身份（禁用已废弃 POST /dataset-run-items）</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item.run(</span><span style="color:#E36209;--shiki-dark:#FFAB70">run_name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">run_id, </span><span style="color:#E36209;--shiki-dark:#FFAB70">run_metadata</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"rubric"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"v1"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> span:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            span.update(</span><span style="color:#E36209;--shiki-dark:#FFAB70">output</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"summary"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"redacted-</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">item.id</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">})</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            sid </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#D73A49;--shiki-dark:#F97583"> f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">run_id</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">item.id</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">:json_ok:v1"</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            lf.create_score(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                trace_id</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">span.trace_id,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                score_id</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">sid,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"json_schema_ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                value</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                data_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"BOOLEAN"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                comment</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"schema_v1 passed"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            )</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            expected_sids.add(sid)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    lf.flush()  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># 强制排空 BatchSpanProcessor 内存队列</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> httpx.Client(</span><span style="color:#E36209;--shiki-dark:#FFAB70">base_url</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">HOST</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">auth</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">PK</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">SK</span><span style="color:#24292E;--shiki-dark:#E1E4E8">), </span><span style="color:#E36209;--shiki-dark:#FFAB70">timeout</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">15.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> client:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> _ </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> range</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">10</span><span style="color:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            time.sleep(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">1.5</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            rows </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> client.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"/api/public/v3/scores"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">params</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"name"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"json_schema_ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"limit"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">100</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}).json().get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"data"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, [])</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            found </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {r[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> r </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> rows </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> r.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> expected_sids}</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(found) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(dataset.items):</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">                return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"status"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"e2e-verified"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"run_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: run_id, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"reconciled"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(found)}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    raise</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> RuntimeError</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"BLOCKED / UNSCORABLE: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">run_id</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> 回读分母残缺！"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre>
+<hr>
+<h2 id="四双面成本与失效边界账本">四、双面成本与失效边界账本</h2>
+<table>
+<thead>
+<tr>
+<th align="left">治理机制</th>
+<th align="left">生产决策收益（正面价值）</th>
+<th align="left">隐性成本与失效边界（反面约束）</th>
+<th align="left">缓解动作与核验策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>SDK <code translate="no" class="notranslate">item.run()</code> 硬绑定</strong></td>
+<td align="left">消灭脱离题库的孤儿 Trace，逐题回查预期参考与报错节点</td>
+<td align="left">旧 <code translate="no" class="notranslate">POST /dataset-run-items</code> 已废弃，需走 SDK/OTel</td>
+<td align="left">统一封装执行器，失败样本原样留痕禁丢弃</td>
+</tr>
+<tr>
+<td align="left"><strong>确定性 <code translate="no" class="notranslate">score_id</code> 幂等覆盖</strong></td>
+<td align="left">队列重试或脚本重跑原地覆盖同一主键，杜绝重复计分</td>
+<td align="left">主键若漏拼 <code translate="no" class="notranslate">run_id</code> 或版本号会误覆盖历史实验分</td>
+<td align="left">固定采用 <code translate="no" class="notranslate">run_id:item_id:metric:ver</code> 命名</td>
+</tr>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">v3/scores</code> 满额分母回读</strong></td>
+<td align="left">拦截异步丢包与 <code translate="no" class="notranslate">180/200</code> 假满分，确保存储真实可查</td>
+<td align="left">ClickHouse 异步落盘有秒级延迟，立即查可能未齐</td>
+<td align="left">内置退避轮询，超时未齐一律锁死 <code translate="no" class="notranslate">BLOCKED</code></td>
+</tr>
+<tr>
+<td align="left"><strong>最小六件脱敏证据包门禁</strong></td>
+<td align="left">元数据、脱敏摘要、写响应、评分、回读与哈希完整可审</td>
+<td align="left">需归档脱敏文件，且单集均分不能证明模型全面更优</td>
+<td align="left">CI 自动校验 <code translate="no" class="notranslate">SHA256SUMS.txt</code> 并写明样本口径边界</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="五工程收束">五、工程收束</h2>
+<p>全季最后的验收红线：同一轮新 <code translate="no" class="notranslate">run</code> 必须留齐 <strong><code translate="no" class="notranslate">run-metadata.json</code>、<code translate="no" class="notranslate">payload.redacted.json</code>、<code translate="no" class="notranslate">write-response.json</code>、<code translate="no" class="notranslate">score-records.redacted.json</code>、<code translate="no" class="notranslate">readback.redacted.json</code> 以及 <code translate="no" class="notranslate">claim-review.md + SHA256SUMS.txt</code></strong> 六件套；缺任何一件，结论就停在 <code translate="no" class="notranslate">BLOCKED</code>。从首期单条病历到本期全量回读对账，第三季 21 期评测飞轮正式合龙。</p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/short-lived-process-force-flush-otlp-headers/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">脚本跑完退出一查后台全空？Langfuse v4 OTLP Headers 与 `force_flush` 避坑实战</div> </a> <a href="/posts/agent-skill-exfiltration-red-teaming/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">终答只回“通过”，核心 SKILL.md 却已全文外泄：工具型 Agent 技能防泄漏红队实战复盘</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一适用边界何时不必搬出重型四实体回读对账门禁" data-toc-slug="一适用边界何时不必搬出重型四实体回读对账门禁">一、适用边界：何时不必搬出重型四实体回读对账门禁？</a> </li><li class="toc-item depth-2"> <a href="#二单条假闭环反模式-vs-langfuse-v4-四实体幂等回读与全季收束" data-toc-slug="二单条假闭环反模式-vs-langfuse-v4-四实体幂等回读与全季收束">二、单条假闭环反模式 vs Langfuse v4 四实体幂等回读与全季收束</a> </li><li class="toc-item depth-3"> <a href="#01单条幻觉一条绿灯-trace-为何远不算发版证据" data-toc-slug="01单条幻觉一条绿灯-trace-为何远不算发版证据">01｜单条幻觉：一条绿灯 Trace 为何远不算发版证据？</a> </li><li class="toc-item depth-3"> <a href="#02四实体血缘总线对齐-v4-实验读写路径与官方-source-枚举" data-toc-slug="02四实体血缘总线对齐-v4-实验读写路径与官方-source-枚举">02｜四实体血缘总线：对齐 v4 实验读写路径与官方 source 枚举</a> </li><li class="toc-item depth-3"> <a href="#03对账剖面刮开-100-假绿灯与-20x-分母放大镜" data-toc-slug="03对账剖面刮开-100-假绿灯与-20x-分母放大镜">03｜对账剖面：刮开 100% 假绿灯与 2.0x 分母放大镜</a> </li><li class="toc-item depth-3"> <a href="#04终验合龙对账天平配平点亮全季-21-期四象限飞轮" data-toc-slug="04终验合龙对账天平配平点亮全季-21-期四象限飞轮">04｜终验合龙：对账天平配平点亮全季 21 期四象限飞轮</a> </li><li class="toc-item depth-3"> <a href="#05验收脚本九行核心逻辑打通写入刷盘与-v4-回读" data-toc-slug="05验收脚本九行核心逻辑打通写入刷盘与-v4-回读">05｜验收脚本：九行核心逻辑打通写入、刷盘与 v4 回读</a> </li><li class="toc-item depth-3"> <a href="#06分母矩阵200--3-正交拆维对账与结论外推红线" data-toc-slug="06分母矩阵200--3-正交拆维对账与结论外推红线">06｜分母矩阵：200 × 3 正交拆维对账与结论外推红线</a> </li><li class="toc-item depth-3"> <a href="#07全景蓝图第三季-21-期四大工程支柱总收束" data-toc-slug="07全景蓝图第三季-21-期四大工程支柱总收束">07｜全景蓝图：第三季 21 期四大工程支柱总收束</a> </li><li class="toc-item depth-2"> <a href="#三可直接复用的-python-sdk-v5-终极闭环对账脚本示例代码" data-toc-slug="三可直接复用的-python-sdk-v5-终极闭环对账脚本示例代码">三、可直接复用的 Python SDK v5 终极闭环对账脚本（示例代码）</a> </li><li class="toc-item depth-2"> <a href="#四双面成本与失效边界账本" data-toc-slug="四双面成本与失效边界账本">四、双面成本与失效边界账本</a> </li><li class="toc-item depth-2"> <a href="#五工程收束" data-toc-slug="五工程收束">五、工程收束</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

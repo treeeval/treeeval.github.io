@@ -1,0 +1,497 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>多步 Agent 陷入死循环重试，怎么用调用树锁死爆炸半径？ · TreeEval</title><meta name="description" content="不必过度设计的场景：步骤固定的两步流水线（正则提单号 → 单次只读查询 → 模板返回），循环上界恒为 1，常规超时与状态码监控足以兜底。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/agent-retry-loop-blast-radius-breaker/#article","url":"https://treeeval.github.io/posts/agent-retry-loop-blast-radius-breaker/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/agent-retry-loop-blast-radius-breaker/"},"headline":"多步 Agent 陷入死循环重试，怎么用调用树锁死爆炸半径？","description":"不必过度设计的场景：步骤固定的两步流水线（正则提单号 → 单次只读查询 → 模板返回），循环上界恒为 1，常规超时与状态码监控足以兜底。","datePublished":"2026-10-25","dateModified":"2026-10-25","inLanguage":"zh-CN","keywords":["Langfuse实战","Agent评测","质量架构"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>多步 Agent 陷入死循环重试，怎么用调用树锁死爆炸半径？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-10-25</span>  <span>·</span> <span>约 14 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Langfuse实战</span><span class="tag-chip">#Agent评测</span><span class="tag-chip">#质量架构</span> </div> </header> <div class="prose" id="article-prose"> <hr>
+<h2 id="一适用边界何时不必上调用树与熔断闸何时不上必爆仓">一、适用边界：何时不必上调用树与熔断闸，何时不上必爆仓？</h2>
+<ol>
+<li><strong>不必过度设计的场景</strong>：步骤固定的两步流水线（正则提单号 → 单次只读查询 → 模板返回），循环上界恒为 <code translate="no" class="notranslate">1</code>，常规超时与状态码监控足以兜底。</li>
+<li><strong>必须接入调用树 + 硬熔断的场景</strong>：自主规划工具与入参的多步 <strong>ReAct / Tool-Calling Agent</strong>（查单退费、Text-to-SQL、巡检 Agent）。只要存在 <code translate="no" class="notranslate">while not done</code> 且将报错栈回填进历史，一次字段变更或 <code translate="no" class="notranslate">500</code> 故障就会在半分钟内烧穿百倍账单甚至误触高危写接口。</li>
+</ol>
+<hr>
+<h2 id="二朴素反模式-vs-langfuse-v4-生产级解法八幕事故解剖">二、朴素反模式 vs Langfuse v4 生产级解法：八幕事故解剖</h2>
+<h3 id="01单票雪崩一次查单提问为何空转-24-轮烧穿-182k-token">01｜单票雪崩：一次查单提问为何空转 24 轮烧穿 182k Token？</h3>
+<p>还原典型值班事故：用户仅提问一次「查订单 <code translate="no" class="notranslate">ORD-8841</code> 发货状态」，SQL 工具因列名拼错返回 <code translate="no" class="notranslate">ERROR 500</code>。无上限循环在 <code translate="no" class="notranslate">28.4s</code> 内原地重试 <strong><code translate="no" class="notranslate">24</code> 次</strong>，单票烧穿 <strong><code translate="no" class="notranslate">182,400</code>（<code translate="no" class="notranslate">182.4k</code>）Token</strong>。</p>
+<p>为何重试 <code translate="no" class="notranslate">24</code> 次，开销不是 <code translate="no" class="notranslate">24</code> 倍而是近 <strong><code translate="no" class="notranslate">99</code> 倍</strong>？根源在于 <strong>历史上下文二次方累积（<span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>）</strong>：设基础上下文与每轮输出共 <code translate="no" class="notranslate">1,850</code> Token，每轮失败都将约 <code translate="no" class="notranslate">500</code> Token 的调用与报错栈追加进 <code translate="no" class="notranslate">messages</code> 重发给下一轮：</p>
+<span class="katex-display notranslate" translate="no"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mn>24</mn></munderover><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">[</mo><mn>1</mn><mo separator="true">,</mo><mn>850</mn><mo>+</mo><mn>500</mn><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">]</mo><mo>=</mo><mn>44</mn><mo separator="true">,</mo><mn>400</mn><mo>+</mo><mn>138</mn><mo separator="true">,</mo><mn>000</mn><mo>=</mo><mn>182</mn><mo separator="true">,</mo><mn>400</mn><mtext> Tokens</mtext></mrow><annotation encoding="application/x-tex">\sum_{k=1}^{24} \bigl[1,850 + 500(k-1)\bigr] = 44,400 + 138,000 = 182,400 \text{ Tokens}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:3.1032em;vertical-align:-1.3021em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8011em;"><span style="top:-1.8479em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">24</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3021em;"><span></span></span></span></span></span><span class="mopen"><span class="delimsizing size1">[</span></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">850</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">500</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mclose"><span class="delimsizing size1">]</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">44</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">400</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">138</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord">182</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">400</span><span class="mord text"><span class="mord"> Tokens</span></span></span></span></span></span>
+<p>高达 <strong><code translate="no" class="notranslate">75.7%</code>（<code translate="no" class="notranslate">138k</code>）</strong> 的算力全在重复阅读旧报错栈。只盯顶层接口延迟只能看到黑盒慢请求，拆不开内部失血点。</p>
+<h3 id="02树上捉鬼langfuse-v4-嵌套调用树揪出两大死循环病灶">02｜树上捉鬼：Langfuse v4 嵌套调用树揪出两大死循环病灶</h3>
+<p>按 Langfuse v4 官方观测类型，Agent 轨迹应通过 <code translate="no" class="notranslate">parentObservationId</code> 组织为四类语义节点：<strong><code translate="no" class="notranslate">agent</code></strong>（控制流根单元）、<strong><code translate="no" class="notranslate">span</code></strong>（解析/检索普通步骤）、<strong><code translate="no" class="notranslate">generation</code></strong>（模型推理，含 prompt、Token 用量与美元成本）与 <strong><code translate="no" class="notranslate">tool</code></strong>（外部工具调用与状态）。展开瀑布树即刻显影两大病灶：</p>
+<ol>
+<li><strong>原地同错重试风暴</strong>：相邻 <code translate="no" class="notranslate">tool</code> 连续报 <code translate="no" class="notranslate">ERROR 500</code>，且入参指纹 <code translate="no" class="notranslate">args_sha256=9f3c81</code> 连续 <code translate="no" class="notranslate">24</code> 次一字未改；</li>
+<li><strong>单步输入滚雪球暴涨</strong>：<code translate="no" class="notranslate">generation</code> 输入从首轮 <code translate="no" class="notranslate">1,600</code> 阶梯飙升至第 <code translate="no" class="notranslate">24</code> 轮 <code translate="no" class="notranslate">13,100</code>（<code translate="no" class="notranslate">8.2×</code>）。</li>
+</ol>
+<h3 id="03权责红线调用树负责照亮病灶运行时负责物理拉闸">03｜权责红线：调用树负责照亮病灶，运行时负责物理拉闸</h3>
+<p>必须守住工程边界：<strong>Langfuse 让死循环看得见，但绝不会替业务进程自动拉闸。</strong> 完整调用树仅辅助排障，不自动保证回答质量或工具安全。硬熔断必须写在 <code translate="no" class="notranslate">@observe(as_type="agent")</code> 循环内：实时累加 <code translate="no" class="notranslate">step_count</code>、同参连错数与累计成本，触线时先写一条 <strong><code translate="no" class="notranslate">guardrail</code></strong> 节点留存熔断原因，再立即跳出循环走降级兜底。</p>
+<h3 id="04面积推演二次方雪崩积分-vs-双重硬闸门斩尾">04｜面积推演：二次方雪崩积分 vs 双重硬闸门斩尾</h3>
+<p>以轮次为横轴、单步上下文为纵轴，账单即阶梯曲线下方积分面积：无保护 <code translate="no" class="notranslate">24</code> 轮围出 <code translate="no" class="notranslate">182.4k</code> Token（约 <code translate="no" class="notranslate">$0.91</code>）赤红雪崩区；切入 <strong><code translate="no" class="notranslate">max_steps = 6</code></strong> 与 <strong>单票 <code translate="no" class="notranslate">$0.15 USD</code>（<code translate="no" class="notranslate">30k</code> Token）</strong> 双重硬闸后，轨迹最晚在第 <code translate="no" class="notranslate">6</code> 步（<code translate="no" class="notranslate">18.6k</code> Token，约 <code translate="no" class="notranslate">$0.093</code>）截断，一刀削去 <strong><code translate="no" class="notranslate">89.8%</code></strong> 失控长尾。</p>
+<h3 id="05擦除对决盲目死磕错参-vs-结构化反馈与二次降级">05｜擦除对决：盲目死磕错参 vs 结构化反馈与二次降级</h3>
+<p>朴素反模式把百行数据库异常栈原样塞回上下文，导致模型死磕错列名 <code translate="no" class="notranslate">ord_id</code> 二十四次。生产正解分两步：一是裁剪报错，仅回传合法列名提示（如 <code translate="no" class="notranslate">valid: ['order_id', 'status']</code>）给模型一次自愈机会；二是对 <code translate="no" class="notranslate">(tool, args, err)</code> 算哈希，同错连撞满 <strong><code translate="no" class="notranslate">2</code> 次</strong> 立即停手，<code translate="no" class="notranslate">180ms</code> 内切换确定性兜底摘要。</p>
+<h3 id="06长尾黑洞千分之五死循环为何吞掉大盘-41-总预算">06｜长尾黑洞：千分之五死循环为何吞掉大盘 41% 总预算？</h3>
+<p>将 <code translate="no" class="notranslate">10,000</code> 次线上运行投射至「步数 × Token」分布场：<code translate="no" class="notranslate">99.5%</code> 正常工单中位 <code translate="no" class="notranslate">P50</code> 仅 <strong><code translate="no" class="notranslate">3</code> 步、<code translate="no" class="notranslate">4.2k</code> Token</strong>；而 <strong><code translate="no" class="notranslate">0.5%</code>（<code translate="no" class="notranslate">50</code> 单 <code translate="no" class="notranslate">P99.9</code>）</strong> 死循环打满 <code translate="no" class="notranslate">24</code> 步叠加超大报错回填，竟生生吞掉全站 <strong><code translate="no" class="notranslate">41%</code> 总账单</strong>。只看平均步数（<code translate="no" class="notranslate">3.1</code> 步）必被蒙蔽，必须盯紧 <code translate="no" class="notranslate">P99.9</code> 分位斩尾。</p>
+<h3 id="07三锁合围步数锁美元硬预算与高危写工具确认护栏">07｜三锁合围：步数锁、美元硬预算与高危写工具确认护栏</h3>
+<p>生产级爆炸半径治理必须焊死三把硬锁：① <code translate="no" class="notranslate">max_steps &#x3C;= 6</code> 且同参连错 <code translate="no" class="notranslate">&#x3C;= 2</code>；② 单条 Trace 累计预算 <code translate="no" class="notranslate">&#x3C;= $0.15 USD</code>；③ 退费、改单、删数据等高危写工具强制过 Schema 校验 + 人工确认 <code translate="no" class="notranslate">guardrail</code>。收尾严守 <strong>v4 同号回读</strong>：<code translate="no" class="notranslate">/api/public/health 200</code> 仅为探针可达，必须在 <code translate="no" class="notranslate">force_flush()</code> 后按同一 32 位 <code translate="no" class="notranslate">trace_id</code> 回读核对 <code translate="no" class="notranslate">type / name / parentObservationId / status</code>，确保孤儿节点清零。</p>
+<h3 id="08战情室收口唯一动作">08｜战情室收口：唯一动作</h3>
+<p>本期唯一动作：<strong>调用树盯死同参重试与输入滚雪球，代码侧焊死步数、硬预算与写工具确认三把锁。</strong> 锁死爆炸半径后，若换上新模型离线提了分，线上却变慢又变贵，到底切不切流量？下一篇专栏文章 拆解同集对照实验。</p>
+<hr>
+<h2 id="三最小可复用代码python-sdk-v5-三锁硬熔断-agent-循环">三、最小可复用代码：Python SDK v5 三锁硬熔断 Agent 循环</h2>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> hashlib</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> json</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> dataclasses </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> dataclass</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> Langfuse, get_client, observe, propagate_attributes</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 安全占位符（严禁硬编码真实密钥、Authorization 头或内网地址）</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ.setdefault(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_HOST"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"https://langfuse.example.org"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ.setdefault(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_PUBLIC_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"pk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ.setdefault(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_SECRET_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">Langfuse()</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">WRITE_TOOLS</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"issue_order_refund"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"delete_order_record"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">@dataclass</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">class</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> StepOutcome</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    done: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">bool</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    tool_name: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    canonical_args: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    tokens_used: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">int</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    error_code: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#D73A49;--shiki-dark:#F97583"> |</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    answer: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> ""</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">@observe</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#E36209;--shiki-dark:#FFAB70">as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"guardrail"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"agent_circuit_breaker"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> record_guardrail_gate</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(reason: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, step: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">int</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, total_tokens: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">int</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"blocked"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">True</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"reason"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: reason, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"step"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: step, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"total_tokens"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: total_tokens}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">@observe</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#E36209;--shiki-dark:#FFAB70">as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"tool"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sql_order_lookup"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> execute_tool</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(tool_name: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, args: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, human_approved: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">bool</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> tuple[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#D73A49;--shiki-dark:#F97583"> |</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> tool_name </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> WRITE_TOOLS</span><span style="color:#D73A49;--shiki-dark:#F97583"> and</span><span style="color:#D73A49;--shiki-dark:#F97583"> not</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> human_approved:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        record_guardrail_gate(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"write_requires_human_approval"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">step</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">total_tokens</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "GUARDRAIL_WRITE_BLOCKED"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Write tool requires human approval token."</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    if</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "ord_id"</span><span style="color:#D73A49;--shiki-dark:#F97583"> in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> args:  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># ：回传精简字段提示而非百行异常栈</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "SQL_400_COLUMN"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Unknown col 'ord_id'; valid: ['order_id', 'status']"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, json.dumps({</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"order_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: args.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"order_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">), </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"status"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"SHIPPED"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">})</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">@observe</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#E36209;--shiki-dark:#FFAB70">as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"generation"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"planner_llm_step"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> call_planner_llm</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(history: list[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">], step: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">int</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> StepOutcome:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    bad_args </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> json.dumps({</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ord_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ORD-8841"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}, </span><span style="color:#E36209;--shiki-dark:#FFAB70">sort_keys</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">True</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    used </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1850</span><span style="color:#D73A49;--shiki-dark:#F97583"> +</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 500</span><span style="color:#D73A49;--shiki-dark:#F97583"> *</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (step </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># ：模拟历史追加引发的上下文抬升</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    err, obs </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> execute_tool(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sql_order_lookup"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ord_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ORD-8841"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}, </span><span style="color:#E36209;--shiki-dark:#FFAB70">human_approved</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">False</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    history.append({</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"step"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: step, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"obs"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: obs[:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">140</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]})</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> StepOutcome(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">False</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sql_order_lookup"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, bad_args, used, </span><span style="color:#E36209;--shiki-dark:#FFAB70">error_code</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">err)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">@observe</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#E36209;--shiki-dark:#FFAB70">as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"agent"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"order_copilot_agent"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> run_guarded_agent</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    user_id: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    query: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    max_steps: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">int</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 6</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    max_same_err: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">int</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 2</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    budget_usd: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0.15</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    history: list[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"role"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"user"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"content"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: query}]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    total_tokens, same_err_streak, last_sig </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">""</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> propagate_attributes(</span><span style="color:#E36209;--shiki-dark:#FFAB70">user_id</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">user_id, </span><span style="color:#E36209;--shiki-dark:#FFAB70">session_id</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sess_lf10_demo"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> step </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> range</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, max_steps </span><span style="color:#D73A49;--shiki-dark:#F97583">+</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            out </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> call_planner_llm(history, step)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            total_tokens </span><span style="color:#D73A49;--shiki-dark:#F97583">+=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> out.tokens_used</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            est_usd </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> total_tokens </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 5e-6</span><span style="color:#6A737D;--shiki-dark:#6A737D">  # 参考单价：$5 / 1M tokens</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> out.done:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">                return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"status"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"answer"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: out.answer, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"tokens"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: total_tokens}</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> out.error_code:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                raw </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#D73A49;--shiki-dark:#F97583"> f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">out.tool_name</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">out.canonical_args</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">out.error_code</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.encode()</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                sig </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> hashlib.sha256(raw).hexdigest()[:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">12</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                same_err_streak </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> same_err_streak </span><span style="color:#D73A49;--shiki-dark:#F97583">+</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="color:#D73A49;--shiki-dark:#F97583"> if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> sig </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> last_sig </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                last_sig </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> sig</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> same_err_streak </span><span style="color:#D73A49;--shiki-dark:#F97583">>=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> max_same_err:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                record_guardrail_gate(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"same_err>=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">max_same_err</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">last_sig</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, step, total_tokens)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">                break</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> est_usd </span><span style="color:#D73A49;--shiki-dark:#F97583">>=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> budget_usd:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                record_guardrail_gate(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"usd_cap_hit:$</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">est_usd</span><span style="color:#D73A49;--shiki-dark:#F97583">:.3f</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, step, total_tokens)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">                break</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        else</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            record_guardrail_gate(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"max_steps_hit:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">max_steps</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, max_steps, total_tokens)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">            "status"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"degraded_fallback"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">            "answer"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"实时查单接口繁忙，已生成工单摘要并转人工专员跟进。"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">            "tokens"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: total_tokens,</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">            "trace_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: get_client().get_current_trace_id(),</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> __name__</span><span style="color:#D73A49;--shiki-dark:#F97583"> ==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "__main__"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    res </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> run_guarded_agent(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"u_demo_10"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"帮我查订单 ORD-8841 的发货状态"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    get_client().force_flush()  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># 退出前必刷盘，再用同 trace_id 回读核验父子节点</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">    print</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(json.dumps(res, </span><span style="color:#E36209;--shiki-dark:#FFAB70">ensure_ascii</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">False</span><span style="color:#24292E;--shiki-dark:#E1E4E8">))</span></span></code></pre>
+<hr>
+<h2 id="四双面成本与失效边界账本">四、双面成本与失效边界账本</h2>
+<table>
+<thead>
+<tr>
+<th align="left">治理维度</th>
+<th align="left">收益表现</th>
+<th align="left">隐性代价与生产失效边界（必须设防）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>步数与连错硬熔断</strong></td>
+<td align="left">单票失控消耗从 <code translate="no" class="notranslate">182.4k</code> 压至 <code translate="no" class="notranslate">4.2k~18.6k</code> Token，削去约九成浪费</td>
+<td align="left"><strong><code translate="no" class="notranslate">max_steps</code> 一刀切误伤长任务</strong>：多跳分析合法需要 <code translate="no" class="notranslate">8~12</code> 步，应按意图分级配置上限。</td>
+</tr>
+<tr>
+<td align="left"><strong>嵌套调用树观测</strong></td>
+<td align="left"><code translate="no" class="notranslate">agent -> generation / tool / guardrail</code> 还原父子链与分步成本</td>
+<td align="left"><strong>完整树不等于质量或安全证明</strong>：不能自动证明无幻觉、写操作无越权或全分支已采样。</td>
+</tr>
+<tr>
+<td align="left"><strong>异常尾部全留存</strong></td>
+<td align="left">正常 <code translate="no" class="notranslate">3</code> 步流量可降采样，节省存储成本</td>
+<td align="left"><strong>随机采样漏抓 <code translate="no" class="notranslate">0.5%</code> 死循环</strong>：凡触发 <code translate="no" class="notranslate">ERROR</code> 或 <code translate="no" class="notranslate">guardrail</code> 熔断必须 <code translate="no" class="notranslate">100%</code> 留存。</td>
+</tr>
+<tr>
+<td align="left"><strong>刷盘与同号回读</strong></td>
+<td align="left">核验 <code translate="no" class="notranslate">type / name / parentObservationId / status</code> 清零孤儿节点</td>
+<td align="left"><strong><code translate="no" class="notranslate">/health 200</code> 假绿灯</strong>：探针存活绝不替代本轮同一 <code translate="no" class="notranslate">trace_id</code> 的写入与回读验真。</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="五收束">五、收束</h2>
+<p>没装运行时断路器的多步 Agent，就像裸奔的高压配电柜——平时均值看似温和，一条畸形参数死循环就能靠二次方堆栈雪崩烧穿预算。用 <strong>Langfuse v4 调用树</strong>照亮原地重试风暴，再用<strong>步数连错锁、单单美元硬预算与写工具确认护栏</strong>锁死爆炸半径，Agent 才算真正具备生产资格。下一篇专栏文章：新模型提分却变慢变贵，同集对照实验怎么拍板？</p>
+<p>评测不是排名，是决策证据。</p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/production-pii-masking-dual-sampling/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">全量裸采生产流量，怎么躲开合规暴雷与存储天价账单？</div> </a> <a href="/posts/multi-model-tradeoff-experiment-gate/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">新模型提分却变慢变贵，同集对照实验怎么拍板？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一适用边界何时不必上调用树与熔断闸何时不上必爆仓" data-toc-slug="一适用边界何时不必上调用树与熔断闸何时不上必爆仓">一、适用边界：何时不必上调用树与熔断闸，何时不上必爆仓？</a> </li><li class="toc-item depth-2"> <a href="#二朴素反模式-vs-langfuse-v4-生产级解法八幕事故解剖" data-toc-slug="二朴素反模式-vs-langfuse-v4-生产级解法八幕事故解剖">二、朴素反模式 vs Langfuse v4 生产级解法：八幕事故解剖</a> </li><li class="toc-item depth-3"> <a href="#01单票雪崩一次查单提问为何空转-24-轮烧穿-182k-token" data-toc-slug="01单票雪崩一次查单提问为何空转-24-轮烧穿-182k-token">01｜单票雪崩：一次查单提问为何空转 24 轮烧穿 182k Token？</a> </li><li class="toc-item depth-3"> <a href="#02树上捉鬼langfuse-v4-嵌套调用树揪出两大死循环病灶" data-toc-slug="02树上捉鬼langfuse-v4-嵌套调用树揪出两大死循环病灶">02｜树上捉鬼：Langfuse v4 嵌套调用树揪出两大死循环病灶</a> </li><li class="toc-item depth-3"> <a href="#03权责红线调用树负责照亮病灶运行时负责物理拉闸" data-toc-slug="03权责红线调用树负责照亮病灶运行时负责物理拉闸">03｜权责红线：调用树负责照亮病灶，运行时负责物理拉闸</a> </li><li class="toc-item depth-3"> <a href="#04面积推演二次方雪崩积分-vs-双重硬闸门斩尾" data-toc-slug="04面积推演二次方雪崩积分-vs-双重硬闸门斩尾">04｜面积推演：二次方雪崩积分 vs 双重硬闸门斩尾</a> </li><li class="toc-item depth-3"> <a href="#05擦除对决盲目死磕错参-vs-结构化反馈与二次降级" data-toc-slug="05擦除对决盲目死磕错参-vs-结构化反馈与二次降级">05｜擦除对决：盲目死磕错参 vs 结构化反馈与二次降级</a> </li><li class="toc-item depth-3"> <a href="#06长尾黑洞千分之五死循环为何吞掉大盘-41-总预算" data-toc-slug="06长尾黑洞千分之五死循环为何吞掉大盘-41-总预算">06｜长尾黑洞：千分之五死循环为何吞掉大盘 41% 总预算？</a> </li><li class="toc-item depth-3"> <a href="#07三锁合围步数锁美元硬预算与高危写工具确认护栏" data-toc-slug="07三锁合围步数锁美元硬预算与高危写工具确认护栏">07｜三锁合围：步数锁、美元硬预算与高危写工具确认护栏</a> </li><li class="toc-item depth-3"> <a href="#08战情室收口唯一动作" data-toc-slug="08战情室收口唯一动作">08｜战情室收口：唯一动作</a> </li><li class="toc-item depth-2"> <a href="#三最小可复用代码python-sdk-v5-三锁硬熔断-agent-循环" data-toc-slug="三最小可复用代码python-sdk-v5-三锁硬熔断-agent-循环">三、最小可复用代码：Python SDK v5 三锁硬熔断 Agent 循环</a> </li><li class="toc-item depth-2"> <a href="#四双面成本与失效边界账本" data-toc-slug="四双面成本与失效边界账本">四、双面成本与失效边界账本</a> </li><li class="toc-item depth-2"> <a href="#五收束" data-toc-slug="五收束">五、收束</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

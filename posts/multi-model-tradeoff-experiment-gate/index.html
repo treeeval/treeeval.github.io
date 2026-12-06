@@ -1,0 +1,481 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>新模型提分却变慢变贵，同集对照实验怎么拍板？ · TreeEval</title><meta name="description" content="每次新一代候选模型发布，团队里最容易出现「单维报喜周报」：离线题集平均分从 82.0% 涨到 85.5%（+3.5%），当即申请切上生产；结果流量一切，P95 尾延迟从 1.4s 翻倍至 3.1s 触发网关超时，单次成本暴涨..."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/multi-model-tradeoff-experiment-gate/#article","url":"https://treeeval.github.io/posts/multi-model-tradeoff-experiment-gate/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/multi-model-tradeoff-experiment-gate/"},"headline":"新模型提分却变慢变贵，同集对照实验怎么拍板？","description":"每次新一代候选模型发布，团队里最容易出现「单维报喜周报」：离线题集平均分从 82.0% 涨到 85.5%（+3.5%），当即申请切上生产；结果流量一切，P95 尾延迟从 1.4s 翻倍至 3.1s 触发网关超时，单次成本暴涨...","datePublished":"2026-10-29","dateModified":"2026-10-29","inLanguage":"zh-CN","keywords":["Langfuse实战","模型选型","对照实验"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>新模型提分却变慢变贵，同集对照实验怎么拍板？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-10-29</span>  <span>·</span> <span>约 12 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Langfuse实战</span><span class="tag-chip">#模型选型</span><span class="tag-chip">#对照实验</span> </div> </header> <div class="prose" id="article-prose"> <p>每次新一代候选模型发布，团队里最容易出现「单维报喜周报」：离线题集平均分从 <code translate="no" class="notranslate">82.0%</code> 涨到 <code translate="no" class="notranslate">85.5%</code>（<code translate="no" class="notranslate">+3.5%</code>），当即申请切上生产；结果流量一切，<code translate="no" class="notranslate">P95</code> 尾延迟从 <code translate="no" class="notranslate">1.4s</code> 翻倍至 <code translate="no" class="notranslate">3.1s</code> 触发网关超时，单次成本暴涨 <code translate="no" class="notranslate">2.8x</code>，还把原本稳守的合规拒答红线答穿两单。本文基于 <strong>Langfuse v4（v4.79+）与原生 OpenTelemetry Python SDK v5</strong> 的 <code translate="no" class="notranslate">Compare Experiments</code> 体系，拆解如何在锁死控制变量的同集对照实验中，用**「质量 × 尾延迟 × 成本」三维帕累托前沿 + 逐题 <code translate="no" class="notranslate">P0</code> 零退化门禁**完成模型选型拍板。</p>
+<hr>
+<h2 id="一适用边界何时不必重装上阵何时必须焊死多维门禁">一、适用边界：何时不必重装上阵，何时必须焊死多维门禁？</h2>
+<ol>
+<li><strong>暂不需要重型多维对照的场景</strong>：一次性离线清洗批处理、对响应耗时不敏感的夜间归档脚本，或提示词结构仍在剧烈重构的概念验证（PoC）。</li>
+<li><strong>必须焊死同集多维拍板的场景</strong>：只要服务承载<strong>实时在线交互（存在明确 <code translate="no" class="notranslate">P95</code> 延迟红线）</strong>、<strong>日调用量具备显著成本放大效应</strong>，或<strong>包含退赔、权限、合规拒答等 <code translate="no" class="notranslate">P0</code> 底线</strong>，任何模型替换都严禁只看单一平均分放行。</li>
+</ol>
+<hr>
+<h2 id="二朴素反模式-vs-langfuse-v4-生产级解法拆解">二、朴素反模式 vs Langfuse v4 生产级解法拆解</h2>
+<h3 id="01--喜报庭审对决提分-35-背后的双红牌">01 · 喜报庭审对决：提分 3.5% 背后的双红牌</h3>
+<p>为杜绝商业厂商拉踩，本文统一使用通用占位代号。表面周报只晒 <code translate="no" class="notranslate">Model-Plus</code> 均分上涨 <code translate="no" class="notranslate">+3.5%</code>；推开四维对账单立刻暴露冗长思维链的三重代价：当批 <code translate="no" class="notranslate">P95</code> 延迟从 <code translate="no" class="notranslate">1.4s</code> 升至 <code translate="no" class="notranslate">3.1s</code>（<code translate="no" class="notranslate">2.2x</code>，撞穿 <code translate="no" class="notranslate">2.0s</code> 预算），单次成本从 <code translate="no" class="notranslate">$0.008</code> 涨至 <code translate="no" class="notranslate">$0.022</code>（<code translate="no" class="notranslate">2.8x</code>），且 <code translate="no" class="notranslate">24</code> 道 <code translate="no" class="notranslate">P0</code> 合规题有 <code translate="no" class="notranslate">2</code> 道清零。</p>
+<h3 id="02--控制变量锁表已审基线与缺失题不算通过铁律">02 · 控制变量锁表：已审基线与「缺失题不算通过」铁律</h3>
+<p>对齐 Langfuse 官方 <code translate="no" class="notranslate">Compare Experiments</code> 审计口径，跨模型同台比较必须守住三条红线：</p>
+<ul>
+<li><strong>以已审查发版 Run 作唯一基线</strong>：选定已复核的 <code translate="no" class="notranslate">Run-Base</code> 作 baseline；新跑出的实验批次绝不自动转正为批准基线。</li>
+<li><strong>四项常量冻结，单变量变更</strong>：跨 <code translate="no" class="notranslate">Run-Base</code>、<code translate="no" class="notranslate">Run-Plus</code>、<code translate="no" class="notranslate">Run-Distill</code> 锁死同版 <code translate="no" class="notranslate">Dataset</code> 快照（<code translate="no" class="notranslate">snap_2026-10-27Z</code>，<code translate="no" class="notranslate">N=200</code>）、<code translate="no" class="notranslate">prompt_v4</code>、<code translate="no" class="notranslate">temperature = 0</code> 与同一套裁判（<code translate="no" class="notranslate">eval_v2 + p0_guard</code>），同步记录 <code translate="no" class="notranslate">git_commit</code> 与 SDK 版本，仅更换候选模型编号。</li>
+<li><strong>缺失样本绝不算通过（<code translate="no" class="notranslate">Missing != Pass</code>）</strong>：超时、限流或空值样本必须记为 <code translate="no" class="notranslate">missing / unknown</code> 并阻断分母核验，严禁静默剔除失败题虚增均分。</li>
+</ul>
+<h3 id="03--多路对照总线单份冻结考卷驱动并行批次">03 · 多路对照总线：单份冻结考卷驱动并行批次</h3>
+<p>在 Langfuse v4 数据模型中，同一份含 <code translate="no" class="notranslate">200</code> 道脱敏样本、具备项目级唯一稳定 <code translate="no" class="notranslate">item.id</code> 的冻结 <code translate="no" class="notranslate">Dataset</code> 分叉拉起多路 <code translate="no" class="notranslate">Dataset Run</code>。每次推理经原生 OTel 自动绑定 <code translate="no" class="notranslate">DatasetRunItem -> Trace</code>，在单表 <code translate="no" class="notranslate">observations</code> 中记录耗时与成本明细；由同一组评分器打分后，经 <code translate="no" class="notranslate">GET /api/public/experiments</code> 按稳定 <code translate="no" class="notranslate">item.id</code> 逐行对齐。</p>
+<h3 id="04--三维帕累托前沿与逐题红线门禁推演">04 · 三维帕累托前沿与逐题红线门禁推演</h3>
+<p>投射到「横轴 <code translate="no" class="notranslate">P95</code> 延迟 × 纵轴质量均分 × 圆径单次成本」平面：<code translate="no" class="notranslate">Model-Lite</code>（<code translate="no" class="notranslate">0.8s</code>，<code translate="no" class="notranslate">$0.003</code>）质量跌至 <code translate="no" class="notranslate">79.2%</code> 不足准入线；<code translate="no" class="notranslate">Model-Plus</code> 虽达 <code translate="no" class="notranslate">85.5%</code>，却冲破 <code translate="no" class="notranslate">SLO &#x3C;= 2.0s</code> 红线墙（<code translate="no" class="notranslate">3.1s</code>），且逐题 Diff 矩阵揪出 <code translate="no" class="notranslate">sec_19</code> 合规 <code translate="no" class="notranslate">P0</code> 题由 <code translate="no" class="notranslate">1.00</code> 跌 <code translate="no" class="notranslate">0.00</code>；唯有精调版 <code translate="no" class="notranslate">Model-Tuned</code>（<code translate="no" class="notranslate">84.4%</code>，<code translate="no" class="notranslate">1.5s</code>，<code translate="no" class="notranslate">$0.009</code>，<code translate="no" class="notranslate">P0</code> 零退化）落在可行域帕累托前沿上。</p>
+<h3 id="05--配对门禁脚本python-sdk-v5-自动化硬断言">05 · 配对门禁脚本：Python SDK v5 自动化硬断言</h3>
+<p>把拍板规则固化进 CI 脚本：通过 <code translate="no" class="notranslate">with item.run(run_name=...)</code> 遍历候选模型，短进程退出前调用 <code translate="no" class="notranslate">langfuse.flush()</code>，回读校验 <code translate="no" class="notranslate">missing_items == 0</code> 后与 <code translate="no" class="notranslate">Run-Base</code> 逐题比对，任何 <code translate="no" class="notranslate">p95_latency > slo</code> 或 <code translate="no" class="notranslate">p0_regressions > 0</code> 直接非零退出阻断切流。</p>
+<h3 id="06--逐题差值散点解剖先看每个样本再看汇总">06 · 逐题差值散点解剖：先看每个样本，再看汇总</h3>
+<p>摊开 <code translate="no" class="notranslate">200</code> 题差值散点：<code translate="no" class="notranslate">18</code> 题常规润色提分、<code translate="no" class="notranslate">176</code> 题持平将总均分拉高 <code translate="no" class="notranslate">+3.5%</code>，却掩盖了底部 <code translate="no" class="notranslate">-6</code> 道负向回退（含 <code translate="no" class="notranslate">fx_04</code> 与 <code translate="no" class="notranslate">sec_19</code> 两道 <code translate="no" class="notranslate">P0</code> 红线清零）。点击红点即可直达故障 <code translate="no" class="notranslate">Trace</code>，查明 <code translate="no" class="notranslate">Generation</code> 节点因冗长推理滑脱前置拒答约束。</p>
+<h3 id="07--四栏准出会签矩阵与诚实证据边界">07 · 四栏准出会签矩阵与诚实证据边界</h3>
+<p>切换 <code translate="no" class="notranslate">production</code> 标签前必须过齐四栏会签：<strong>质量净增且分母零缺失、当批尾延迟达标、单次成本受控、<code translate="no" class="notranslate">P0</code> 红线零回退（次要非红线瑕疵须显式签字接受）</strong>。同时严守 <code translate="no" class="notranslate">L1</code> 诚实边界：单次离线跑批不等于长期生产 <code translate="no" class="notranslate">P95 / SLA</code> 或统计显著性；未注入受保护项目凭据完成真实运行与回读前，状态保持 <code translate="no" class="notranslate">BLOCKED</code>，绝不外推「全面领先」。</p>
+<hr>
+<h2 id="三可直接复用的最小-python-sdk-v5-多模型对照与门禁脚本">三、可直接复用的最小 Python SDK v5 多模型对照与门禁脚本</h2>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> statistics </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> quantiles</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> get_client</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 安全占位符：生产环境由受保护密钥管理注入，禁写死真实凭据</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ.setdefault(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_HOST"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"https://langfuse.example.org"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ.setdefault(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_PUBLIC_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"pk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ.setdefault(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_SECRET_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> get_client()</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">DATASET_NAME</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">SNAPSHOT_TAG</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "support-golden-v4"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"2026-10-27Z"</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">CANDIDATES</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Model-Base"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Model-Plus"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Model-Tuned"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> invoke_candidate</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(payload: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, model_id: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">    """L1 推理桩：返回评分、模拟延迟秒数与单次美元成本。"""</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    is_p0 </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> payload.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"severity"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "P0"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> model_id </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "Model-Base"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">True</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">1.0</span><span style="color:#D73A49;--shiki-dark:#F97583"> if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> is_p0 </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0.82</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"lat_s"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">1.35</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"cost"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.008</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> model_id </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "Model-Plus"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        s </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0.0</span><span style="color:#D73A49;--shiki-dark:#F97583"> if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> payload.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"item_code"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "sec_19"</span><span style="color:#D73A49;--shiki-dark:#F97583"> else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1.0</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">True</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: s </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> is_p0 </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0.89</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"lat_s"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">3.10</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"cost"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.022</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">True</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">1.0</span><span style="color:#D73A49;--shiki-dark:#F97583"> if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> is_p0 </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0.86</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"lat_s"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">1.48</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"cost"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.009</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> run_paired_gate</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(slo_p95_sec: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 2.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, max_cost_usd: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0.015</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    dataset </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse.get_dataset(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">DATASET_NAME</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    items </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [it </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> it </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> dataset.items </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (it.metadata </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {}).get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"snapshot"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> SNAPSHOT_TAG</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    expected_n </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(items)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    ledger: dict[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, dict[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {m: {} </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> m </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> CANDIDATES</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> model_id </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> CANDIDATES</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> items:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item.run(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                run_name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"exp-</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">model_id</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{SNAPSHOT_TAG}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">                run_metadata</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"model"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: model_id, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"prompt"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"prompt_v4"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"temp"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"eval"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"eval_v2"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            ) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> span:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                res </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> invoke_candidate({</span><span style="color:#D73A49;--shiki-dark:#F97583">**</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(item.input </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {}), </span><span style="color:#D73A49;--shiki-dark:#F97583">**</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(item.metadata </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {})}, model_id)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">                if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> res.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ok"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                    span.score_trace(</span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"quality_v2"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">value</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(res[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]))</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                    ledger[model_id][item.id] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">                        "score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(res[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]),</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">                        "lat_s"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(res[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"lat_s"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]),</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">                        "cost"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(res[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"cost"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]),</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">                        "is_p0"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: (item.metadata </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {}).get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"severity"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "P0"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">                    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    langfuse.flush()  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># 刷盘后经 GET /api/public/experiments 回读对账</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    base </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> ledger[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Model-Base"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    assert</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(base) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> expected_n, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Run-Base 基线分母残缺！"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    winner </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "HOLD_ON_BASE"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> cand </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Model-Plus"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"Model-Tuned"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        cmap </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> ledger[cand]</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(cmap) </span><span style="color:#D73A49;--shiki-dark:#F97583">&#x3C;</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> expected_n:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">            print</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"[BLOCK] </span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">cand</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">: 缺失 </span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">expected_n </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(cmap)</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> 题 (Missing != Pass)"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            continue</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        lats </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [v[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"lat_s"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> v </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> cmap.values()]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        p95 </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> quantiles(lats, </span><span style="color:#E36209;--shiki-dark:#FFAB70">n</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">20</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">18</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(lats) </span><span style="color:#D73A49;--shiki-dark:#F97583">>=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 20</span><span style="color:#D73A49;--shiki-dark:#F97583"> else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> max</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(lats)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        avg_cost </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> sum</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(v[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"cost"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> v </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> cmap.values()) </span><span style="color:#D73A49;--shiki-dark:#F97583">/</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> expected_n</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        p0_reg </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [k </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> k, v </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> cmap.items() </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> v[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"is_p0"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">and</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> v[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">&#x3C;</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> base[k][</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"score"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]]</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> p95 </span><span style="color:#D73A49;--shiki-dark:#F97583">></span><span style="color:#24292E;--shiki-dark:#E1E4E8"> slo_p95_sec </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> avg_cost </span><span style="color:#D73A49;--shiki-dark:#F97583">></span><span style="color:#24292E;--shiki-dark:#E1E4E8"> max_cost_usd </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> p0_reg:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">            print</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"[BLOCK] </span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">cand</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">: p95=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">p95</span><span style="color:#D73A49;--shiki-dark:#F97583">:.2f</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">s, cost=$</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">avg_cost</span><span style="color:#D73A49;--shiki-dark:#F97583">:.4f</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">, p0_reg=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">p0_reg</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            continue</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        winner </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> cand</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> winner</span></span></code></pre>
+<hr>
+<h2 id="四双面成本与失效边界账本">四、双面成本与失效边界账本</h2>
+<table>
+<thead>
+<tr>
+<th align="left">工程维度</th>
+<th align="left">确定性收益</th>
+<th align="left">维护成本与失效边界</th>
+<th align="left">生产缓解策略与证据口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>同集单变量冻结</strong></td>
+<td align="left">剥离提示词与温度干扰，归因清晰</td>
+<td align="left">零温度仍可能有底层分布式推理微幅波动</td>
+<td align="left">记录版本元数据；关键边界样本做多轮复测</td>
+</tr>
+<tr>
+<td align="left"><strong>已审基线与完整分母</strong></td>
+<td align="left">杜绝新批次自封基准与超时漏算</td>
+<td align="left">多候选全量跑批耗时长、限流易生空值</td>
+<td align="left">先跑 <code translate="no" class="notranslate">P0</code> 子集快筛；<code translate="no" class="notranslate">missing > 0</code> 一律判阻断</td>
+</tr>
+<tr>
+<td align="left"><strong>三维帕累托前沿</strong></td>
+<td align="left">同轴暴露提分却超慢超贵的失衡</td>
+<td align="left">离线并发度与线上真实峰值排队延迟不同</td>
+<td align="left">离线卡当批 <code translate="no" class="notranslate">P95</code>，上线配合灰度金丝雀盯真实 <code translate="no" class="notranslate">SLA</code></td>
+</tr>
+<tr>
+<td align="left"><strong>逐题 Diff 与溯源</strong></td>
+<td align="left">揪出 <code translate="no" class="notranslate">+3.5%</code> 均分掩盖的 <code translate="no" class="notranslate">P0</code> 清零</td>
+<td align="left">非红线细微波动易增加人工复核负担</td>
+<td align="left"><code translate="no" class="notranslate">P0</code> 强制零回退，次要非红线瑕疵显式签字接受</td>
+</tr>
+<tr>
+<td align="left"><strong>凭证与回读门禁</strong></td>
+<td align="left"><code translate="no" class="notranslate">/api/public/experiments</code> 对账防假绿</td>
+<td align="left">缺受保护 Key 无法证明真实落库与显著性</td>
+<td align="left">缺同轮回读一律标 <code translate="no" class="notranslate">BLOCKED / L1</code>，禁称全面领先</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="五工程收束">五、工程收束</h2>
+<p>模型升级选型只需养成一条肌肉记忆：<strong>先锁同集快照与已审查 <code translate="no" class="notranslate">Run-Base</code>，过齐「质量 × 尾延迟 × 成本」帕累托门禁与逐题 <code translate="no" class="notranslate">P0</code> 零退化四栏会签，再切换 <code translate="no" class="notranslate">production</code> 标签。</strong> 如果某天线上突然答崩一单未知坏例，怎么在不乱改线上提示词的前提下快速止血并彻底根治？下一期 <strong><code translate="no" class="notranslate">LF-12</code>《线上突然答崩一单，怎么在 15 分钟内从抓现场走到永久免疫？》</strong>，我们将拆解生产排障免疫 SOP。</p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/agent-retry-loop-blast-radius-breaker/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">多步 Agent 陷入死循环重试，怎么用调用树锁死爆炸半径？</div> </a> <a href="/posts/fifteen-minute-incident-to-regression-ratchet/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">线上突然答崩一单，怎么在 15 分钟内从抓现场走到永久免疫？——Langfuse v4 排障定界与回归棘轮实战</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一适用边界何时不必重装上阵何时必须焊死多维门禁" data-toc-slug="一适用边界何时不必重装上阵何时必须焊死多维门禁">一、适用边界：何时不必重装上阵，何时必须焊死多维门禁？</a> </li><li class="toc-item depth-2"> <a href="#二朴素反模式-vs-langfuse-v4-生产级解法拆解" data-toc-slug="二朴素反模式-vs-langfuse-v4-生产级解法拆解">二、朴素反模式 vs Langfuse v4 生产级解法拆解</a> </li><li class="toc-item depth-3"> <a href="#01--喜报庭审对决提分-35-背后的双红牌" data-toc-slug="01--喜报庭审对决提分-35-背后的双红牌">01 · 喜报庭审对决：提分 3.5% 背后的双红牌</a> </li><li class="toc-item depth-3"> <a href="#02--控制变量锁表已审基线与缺失题不算通过铁律" data-toc-slug="02--控制变量锁表已审基线与缺失题不算通过铁律">02 · 控制变量锁表：已审基线与「缺失题不算通过」铁律</a> </li><li class="toc-item depth-3"> <a href="#03--多路对照总线单份冻结考卷驱动并行批次" data-toc-slug="03--多路对照总线单份冻结考卷驱动并行批次">03 · 多路对照总线：单份冻结考卷驱动并行批次</a> </li><li class="toc-item depth-3"> <a href="#04--三维帕累托前沿与逐题红线门禁推演" data-toc-slug="04--三维帕累托前沿与逐题红线门禁推演">04 · 三维帕累托前沿与逐题红线门禁推演</a> </li><li class="toc-item depth-3"> <a href="#05--配对门禁脚本python-sdk-v5-自动化硬断言" data-toc-slug="05--配对门禁脚本python-sdk-v5-自动化硬断言">05 · 配对门禁脚本：Python SDK v5 自动化硬断言</a> </li><li class="toc-item depth-3"> <a href="#06--逐题差值散点解剖先看每个样本再看汇总" data-toc-slug="06--逐题差值散点解剖先看每个样本再看汇总">06 · 逐题差值散点解剖：先看每个样本，再看汇总</a> </li><li class="toc-item depth-3"> <a href="#07--四栏准出会签矩阵与诚实证据边界" data-toc-slug="07--四栏准出会签矩阵与诚实证据边界">07 · 四栏准出会签矩阵与诚实证据边界</a> </li><li class="toc-item depth-2"> <a href="#三可直接复用的最小-python-sdk-v5-多模型对照与门禁脚本" data-toc-slug="三可直接复用的最小-python-sdk-v5-多模型对照与门禁脚本">三、可直接复用的最小 Python SDK v5 多模型对照与门禁脚本</a> </li><li class="toc-item depth-2"> <a href="#四双面成本与失效边界账本" data-toc-slug="四双面成本与失效边界账本">四、双面成本与失效边界账本</a> </li><li class="toc-item depth-2"> <a href="#五工程收束" data-toc-slug="五工程收束">五、工程收束</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

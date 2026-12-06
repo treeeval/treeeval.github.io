@@ -1,0 +1,435 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>换了更便宜的新模型，怎么证明没伤到核心用户？ · TreeEval</title><meta name="description" content="线上业务尝试切换单价便宜 70% 的轻量新模型时，全量测试集总均分不仅没跌，反而从 82.0 微涨到 83.5。如果直接凭这张笼统的大盘喜报全量切流，贡献核心营收的高复杂度工单往往会在沉默中断崖崩盘。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/cost-down-non-inferiority-gate/#article","url":"https://treeeval.github.io/posts/cost-down-non-inferiority-gate/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/cost-down-non-inferiority-gate/"},"headline":"换了更便宜的新模型，怎么证明没伤到核心用户？","description":"线上业务尝试切换单价便宜 70% 的轻量新模型时，全量测试集总均分不仅没跌，反而从 82.0 微涨到 83.5。如果直接凭这张笼统的大盘喜报全量切流，贡献核心营收的高复杂度工单往往会在沉默中断崖崩盘。","datePublished":"2026-07-18","dateModified":"2026-07-18","inLanguage":"zh-CN","keywords":["线上评测飞轮","模型选型","统计检验"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>换了更便宜的新模型，怎么证明没伤到核心用户？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-07-18</span>  <span>·</span> <span>约 7 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#线上评测飞轮</span><span class="tag-chip">#模型选型</span><span class="tag-chip">#统计检验</span> </div> </header> <div class="prose" id="article-prose"> <h2 id="一核心痛点与结论速览">一、核心痛点与结论速览</h2>
+<ul>
+<li><strong>解决什么问题</strong>：线上业务尝试切换单价便宜 <code translate="no" class="notranslate">70%</code> 的轻量新模型时，全量测试集总均分不仅没跌，反而从 <code translate="no" class="notranslate">82.0</code> 微涨到 <code translate="no" class="notranslate">83.5</code>。如果直接凭这张笼统的大盘喜报全量切流，贡献核心营收的高复杂度工单往往会在沉默中断崖崩盘。</li>
+<li><strong>核心结论</strong>：混合大盘均值天然被高频简单闲聊主导（<strong>辛普森悖论</strong>），绝不能拿全站笼统均分替核心付费用户签字。模型降本切流必须走通**「API 网关影子流量暗测 + 客群复杂度分层账本 + 核心层 SLA 一票否决门禁 + 轻重任务智能路由」**四步证据闭环。</li>
+<li><strong>带走的唯一动作</strong>：切流前先在网关开启零打扰影子流量（Shadow Traffic）旁路陪跑，将评测得分按「付费等级 × 任务复杂度」强制拆层；灰度放量时给核心客群绑定独立 <code translate="no" class="notranslate">SLA</code> 一票否决熔断线（<code translate="no" class="notranslate">CORE_VETO</code>），最终通过难度路由实现“轻闲聊省七成预算、核心重单留守强模型”。</li>
+</ul>
+<hr>
+<h2 id="二关键机制与推演拆解">二、关键机制与推演拆解</h2>
+<h3 id="01降本喜报成本砍七成总均分还微涨">01｜降本喜报：成本砍七成总均分还微涨</h3>
+<p>庭审开场呈上一份极具诱惑力的“降本喜报”：候选轻量模型调用单价直降 <code translate="no" class="notranslate">70%</code>（仅为原模型 <code translate="no" class="notranslate">0.3x</code>），全站混合测试集总均分还从 <code translate="no" class="notranslate">82.0</code> 升至 <code translate="no" class="notranslate">83.5</code>（净涨 <code translate="no" class="notranslate">+1.5</code> 分）。研发团队据此申请当晚全量替换线上主力模型。评测法庭当场盖章驳回——没有拆解客群与任务复杂度的笼统总均分，根本不具备全量放行资格。</p>
+<h3 id="02当庭拆穿全量均值掩盖核心客群暴跌">02｜当庭拆穿：全量均值掩盖核心客群暴跌</h3>
+<p>拉开分层质证检视镜，把全量样本拆成「免费日常闲聊」与「<code translate="no" class="notranslate">VIP</code> 核心复杂工单」两本独立底稿后，真相立刻浮出水面：</p>
+<ul>
+<li><strong>免费日常闲聊层（占流量 <code translate="no" class="notranslate">85%</code>）</strong>：新模型凭借更活泼讨巧的寒暄排版，得分从 <code translate="no" class="notranslate">81.3</code> 涨到 <code translate="no" class="notranslate">86.0</code>（<code translate="no" class="notranslate">+4.7</code> 分）；</li>
+<li><strong><code translate="no" class="notranslate">VIP</code> 核心复杂工单层（占流量 <code translate="no" class="notranslate">15%</code>）</strong>：涉及长合同审阅、跨表核对与多步工具调用时，新模型频繁漏掉约束条件，得分从 <code translate="no" class="notranslate">86.0</code> 断崖暴跌至 <code translate="no" class="notranslate">69.3</code>（<code translate="no" class="notranslate">-16.7</code> 分）！</li>
+</ul>
+<p>大盘表面微涨的 <code translate="no" class="notranslate">+1.5</code> 分，实则是拿核心付费客群暴跌 <code translate="no" class="notranslate">16.7</code> 分的惨重代价换来的遮羞布。</p>
+<h3 id="03辛普森悖论八成闲聊稀释两成重度翻车">03｜辛普森悖论：八成闲聊稀释两成重度翻车</h3>
+<p>这一现象在统计学上被称为经典的 <strong>辛普森悖论（Simpson’s Paradox, 1951）</strong>——当不同子群体的流量体量悬殊时，合并总体均值的方向完全可能与高价值子群体的真实变化方向相反：</p>
+<span class="katex-display notranslate" translate="no"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mover accent="true"><mi>S</mi><mo>ˉ</mo></mover><mtext>total</mtext></msub><mo>=</mo><mn>0.85</mn><mo>×</mo><mo stretchy="false">(</mo><mo>+</mo><mn>4.7</mn><mo stretchy="false">)</mo><mo>+</mo><mn>0.15</mn><mo>×</mo><mo stretchy="false">(</mo><mo>−</mo><mn>16.7</mn><mo stretchy="false">)</mo><mo>=</mo><mo>+</mo><mn>3.995</mn><mo>−</mo><mn>2.505</mn><mo>=</mo><mo>+</mo><mn>1.49</mn><mo>≈</mo><mo>+</mo><mn>1.5</mn></mrow><annotation encoding="application/x-tex">\Delta \bar{S}_{\text{total}} = 0.85 \times (+4.7) + 0.15 \times (-16.7) = +3.995 - 2.505 = +1.49 \approx +1.5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9701em;vertical-align:-0.15em;"></span><span class="mord">Δ</span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">total</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.85</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">+</span><span class="mord">4.7</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.15</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">−</span><span class="mord">16.7</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord">3.995</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.505</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord">1.49</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord">1.5</span></span></span></span></span>
+<p>在线上真实流量结构中，<code translate="no" class="notranslate">85%</code> 的低价值短问答充当了巨大的分母稀释器，把 <code translate="no" class="notranslate">15%</code> 核心高难工单的逻辑坍塌彻底掩盖。一旦在评估天平上引入商业营收配重或核心层护栏一票否决（<code translate="no" class="notranslate">VETO</code>），账面正收益瞬间翻转为不可接受的重大退化事故。</p>
+<h3 id="04第一道防线影子流量零打扰旁路暗测">04｜第一道防线：影子流量零打扰旁路暗测</h3>
+<p>不拿真实付费客户当小白鼠，上线前如何用真实生产复杂度提前验毒？第一道工程防线是在 <code translate="no" class="notranslate">API</code> 网关层开启<strong>影子流量旁路暗测（Shadow Traffic Mirroring / Dark Launching）</strong>：</p>
+<ul>
+<li><strong>前台主链路</strong>：<code translate="no" class="notranslate">100%</code> 照常调用旧主力模型回包，线上用户零感知、零打扰、零业务受损风险；</li>
+<li><strong>后台旁路镜像</strong>：网关异步复制真实生产请求（脱敏后）喂给候选新模型静默陪跑，自动收集新旧模型在完全相同上下文下的<strong>同题配对输出（Paired Outputs）</strong>，消除样本分布偏差。</li>
+</ul>
+<h3 id="05分层透视长尾高难工单红区显形">05｜分层透视：长尾高难工单红区显形</h3>
+<p>影子陪跑日志收回后，严禁再次混成一锅算总均分。评测流水线必须按**「用户商业价值（免费层 / 核心付费层）× 任务认知复杂度（单轮轻问答 / 长上下文多步工具链）」**强制切分正交观测矩阵。在分层粒子透视图下，<code translate="no" class="notranslate">85%</code> 轻闲聊稳居绿区微涨，而 <code translate="no" class="notranslate">15%</code> 长合同解析与多步工具调用密集坠入红区，模型能力边界一秒显形。</p>
+<h3 id="06第二道防线分层灰度与一票否决门禁">06｜第二道防线：分层灰度与一票否决门禁</h3>
+<p>针对可切流场景进入真放量阶段时，必须遵循 <strong>Kohavi et al. (2020)</strong> 在线受控实验规范，通过 CLI 部署<strong>分层灰度 <code translate="no" class="notranslate">AB</code> 与护栏一票否决门禁（Guardrail Veto）</strong>：</p>
+<ol>
+<li>免费层与核心付费层分桶独立控制灰度比例，严禁跨层混算收益；</li>
+<li>给核心付费层单独划定硬性 <code translate="no" class="notranslate">SLA</code> 质量红线（如任务完成率、工具参数准确率、人工接管率），绝不允许拿免费层的分数涨幅抵扣核心层跌幅；</li>
+<li>监控守护进程一旦检测到核心层指标跌破 <code translate="no" class="notranslate">SLA</code> 红线，立即触发 <code translate="no" class="notranslate">CORE_VETO</code> 一票否决，秒级自动熔断回滚至旧模型。</li>
+</ol>
+<h3 id="07判决联单模型降本切流四步审批表">07｜判决联单：模型降本切流四步审批表</h3>
+<p>休庭终审裁定：今后任何模型降本替换申请，必须签满这张<strong>四步切流工程审批联单</strong>：</p>
+<ul>
+<li><strong>第一步 · 影子暗测</strong>：API 网关旁路跑满真实生产流量，同题配对摸底；</li>
+<li><strong>第二步 · 分层账本</strong>：强制拆开客群等级与任务复杂度核算，废除单一混合总分；</li>
+<li><strong>第三步 · 否决门禁</strong>：钉死核心客群 <code translate="no" class="notranslate">SLA</code> 一票否决熔断线，先保底线再谈省钱；</li>
+<li><strong>第四步 · 智能分流路由</strong>：不必非黑即白全量一刀切——将 <code translate="no" class="notranslate">85%</code> 简单闲聊路由给便宜七成的新模型降本，将 <code translate="no" class="notranslate">15%</code> 高难核心工单继续锁定强模型守住口碑与营收。</li>
+</ul>
+<h3 id="08庭审收口">08｜庭审收口</h3>
+<p>省钱是工程本事，但前提是绝不拿笼统大盘均值替核心用户签字。解决了“换便宜模型防暗伤”的门禁难题后，生产环境还常出现另一桩诡异悬案：模型单价没涨、也没换更贵的模型，为什么月底线上模型账单突然翻了 <code translate="no" class="notranslate">10</code> 倍？下一篇专栏文章 我们将走进故障解剖室，用成本归因三刀切揪出暗处烧 <code translate="no" class="notranslate">Token</code> 的真凶。</p>
+<hr>
+<h2 id="三关键数据与边界备忘">三、关键数据与边界备忘</h2>
+<table>
+<thead>
+<tr>
+<th align="left">维度 / 指标</th>
+<th align="left">数值 / 判定阈值</th>
+<th align="left">数据性质与适用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">候选新模型单价与大盘总分</td>
+<td align="left">单价降至 <code translate="no" class="notranslate">0.3x</code>（省 <code translate="no" class="notranslate">70%</code>）；混合均分 <code translate="no" class="notranslate">82.0 → 83.5 (+1.5)</code></td>
+<td align="left">复现“单价大降 + 混合总分微涨”的典型降本幻觉，不指向任何特定厂商模型。</td>
+</tr>
+<tr>
+<td align="left">免费轻闲聊层表现（<code translate="no" class="notranslate">85%</code> 流量）</td>
+<td align="left"><code translate="no" class="notranslate">81.3 → 86.0</code>（净涨 <code translate="no" class="notranslate">+4.7</code> 分）</td>
+<td align="left">轻量模型经过指令偏好微调后，常在短寒暄、格式排版上获得更高表面评分。</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">VIP</code> 核心复杂工单层表现（<code translate="no" class="notranslate">15%</code> 流量）</td>
+<td align="left"><code translate="no" class="notranslate">86.0 → 69.3</code>（断崖暴跌 <code translate="no" class="notranslate">-16.7</code> 分）</td>
+<td align="left">小参数或强压缩模型在长上下文多约束推理、复杂工具调用上更易出现隐性退化。</td>
+</tr>
+<tr>
+<td align="left">辛普森聚合偏误恒等式</td>
+<td align="left"><code translate="no" class="notranslate">0.85×(+4.7) + 0.15×(-16.7) = +1.49</code></td>
+<td align="left"><strong>数学恒等推演</strong>（Simpson, 1951）；证明只要流量结构左偏于简单任务，未加权总体均值必然掩盖长尾崩盘。</td>
+</tr>
+<tr>
+<td align="left">影子流量旁路暗测适用边界</td>
+<td align="left">前台 <code translate="no" class="notranslate">100%</code> 旧模型回包 + 后台异步镜像重放</td>
+<td align="left"><strong>发布架构规范</strong>；仅适用于无状态或只读推理链路，若涉及写库/扣款等有副作用工具调用，旁路必须挂载 Mock 沙箱防止重复执行。</td>
+</tr>
+<tr>
+<td align="left">核心层 <code translate="no" class="notranslate">CORE_VETO</code> 熔断门禁</td>
+<td align="left">核心客群分桶 <code translate="no" class="notranslate">SLA</code> 跌破阈值即秒级回滚</td>
+<td align="left"><strong>A/B 实验护栏准则</strong>（Kohavi et al., 2020）；需提前校验核心层灰度样本量具备足够统计检验力（Power ≥ 80%）。</td>
+</tr>
+<tr>
+<td align="left">轻重智能路由（Model Routing）</td>
+<td align="left"><code translate="no" class="notranslate">85%</code> 轻闲聊切轻量模型 / <code translate="no" class="notranslate">15%</code> 重工单留强模型</td>
+<td align="left"><strong>工程折中最佳实践</strong>；路由分类器本身需监控误判率（把高难单误判为简单单的漏网率需纳入核心层护栏）。</td>
+</tr>
+</tbody>
+</table>
+<hr> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/minimum-sample-size-power-analysis/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">测 50 题够不够？怎么算一场评测至少要多少样本？</div> </a> <a href="/posts/token-bill-spike-finops-triage/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">模型账单突然翻了 10 倍，到底谁在烧 Token？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一核心痛点与结论速览" data-toc-slug="一核心痛点与结论速览">一、核心痛点与结论速览</a> </li><li class="toc-item depth-2"> <a href="#二关键机制与推演拆解" data-toc-slug="二关键机制与推演拆解">二、关键机制与推演拆解</a> </li><li class="toc-item depth-3"> <a href="#01降本喜报成本砍七成总均分还微涨" data-toc-slug="01降本喜报成本砍七成总均分还微涨">01｜降本喜报：成本砍七成总均分还微涨</a> </li><li class="toc-item depth-3"> <a href="#02当庭拆穿全量均值掩盖核心客群暴跌" data-toc-slug="02当庭拆穿全量均值掩盖核心客群暴跌">02｜当庭拆穿：全量均值掩盖核心客群暴跌</a> </li><li class="toc-item depth-3"> <a href="#03辛普森悖论八成闲聊稀释两成重度翻车" data-toc-slug="03辛普森悖论八成闲聊稀释两成重度翻车">03｜辛普森悖论：八成闲聊稀释两成重度翻车</a> </li><li class="toc-item depth-3"> <a href="#04第一道防线影子流量零打扰旁路暗测" data-toc-slug="04第一道防线影子流量零打扰旁路暗测">04｜第一道防线：影子流量零打扰旁路暗测</a> </li><li class="toc-item depth-3"> <a href="#05分层透视长尾高难工单红区显形" data-toc-slug="05分层透视长尾高难工单红区显形">05｜分层透视：长尾高难工单红区显形</a> </li><li class="toc-item depth-3"> <a href="#06第二道防线分层灰度与一票否决门禁" data-toc-slug="06第二道防线分层灰度与一票否决门禁">06｜第二道防线：分层灰度与一票否决门禁</a> </li><li class="toc-item depth-3"> <a href="#07判决联单模型降本切流四步审批表" data-toc-slug="07判决联单模型降本切流四步审批表">07｜判决联单：模型降本切流四步审批表</a> </li><li class="toc-item depth-3"> <a href="#08庭审收口" data-toc-slug="08庭审收口">08｜庭审收口</a> </li><li class="toc-item depth-2"> <a href="#三关键数据与边界备忘" data-toc-slug="三关键数据与边界备忘">三、关键数据与边界备忘</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

@@ -1,0 +1,443 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>测 50 题够不够？怎么算一场评测至少要多少样本？ · TreeEval</title><meta name="description" content="团队随手攒了 50 道测试题跑对比评测，看到准确率从 60% 升到 62%就宣布策略有效直接发版，上线后业务指标纹丝不动，长期在欠功效（Underpowered）的随机噪声里空转。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/minimum-sample-size-power-analysis/#article","url":"https://treeeval.github.io/posts/minimum-sample-size-power-analysis/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/minimum-sample-size-power-analysis/"},"headline":"测 50 题够不够？怎么算一场评测至少要多少样本？","description":"团队随手攒了 50 道测试题跑对比评测，看到准确率从 60% 升到 62%就宣布策略有效直接发版，上线后业务指标纹丝不动，长期在欠功效（Underpowered）的随机噪声里空转。","datePublished":"2026-07-11","dateModified":"2026-07-11","inLanguage":"zh-CN","keywords":["线上评测飞轮","统计检验","评测基准"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>测 50 题够不够？怎么算一场评测至少要多少样本？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-07-11</span>  <span>·</span> <span>约 8 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#线上评测飞轮</span><span class="tag-chip">#统计检验</span><span class="tag-chip">#评测基准</span> </div> </header> <div class="prose" id="article-prose"> <h2 id="一核心痛点与结论速览">一、核心痛点与结论速览</h2>
+<ul>
+<li><strong>解决什么问题</strong>：团队随手攒了 <code translate="no" class="notranslate">50</code> 道测试题跑对比评测，看到准确率从 <code translate="no" class="notranslate">60%</code> 升到 <code translate="no" class="notranslate">62%</code>就宣布策略有效直接发版，上线后业务指标纹丝不动，长期在欠功效（Underpowered）的随机噪声里空转。</li>
+<li><strong>核心结论</strong>：<code translate="no" class="notranslate">50</code> 道题涨 <code translate="no" class="notranslate">2</code> 个百分点只等于多答对 <code translate="no" class="notranslate">1</code> 道题，<code translate="no" class="notranslate">95%</code> 置信区间宽达 <code translate="no" class="notranslate">±13.6%</code>，检出真提升的统计功效仅 <code translate="no" class="notranslate">11%</code>；样本量与最小可检测效应满足残酷的<strong>平方反比律（<span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>∝</mo><mn>1</mn><mi mathvariant="normal">/</mi><msup><mtext>MDE</mtext><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N \propto 1/\text{MDE}^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∝</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1373em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord"><span class="mord text"><span class="mord">MDE</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8873em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>）</strong>，唯有叠加**同题配对（仅分歧题贡献方差）**才能将精细评测题量砍半落地。</li>
+<li><strong>带走的唯一动作</strong>：开测前先通过 CLI 门禁锁定业务 <strong>最小可检测效应 <code translate="no" class="notranslate">MDE</code></strong> 与 <strong><code translate="no" class="notranslate">80%</code> 统计功效（<span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>5</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\alpha = 5\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">5%</span></span></span></span>）</strong>，全面采用同题配对，按 <strong>冒烟 <code translate="no" class="notranslate">50</code> 题（抓 <code translate="no" class="notranslate">±15%</code> 崩盘）/ 迭代 <code translate="no" class="notranslate">400</code> 题（抓 <code translate="no" class="notranslate">±5%</code>）/ 发版门禁 <code translate="no" class="notranslate">1500+</code> 题（锁 <code translate="no" class="notranslate">±2%</code>）</strong> 三档算表规划题量。</li>
+</ul>
+<h2 id="二关键机制与推演拆解">二、关键机制与推演拆解</h2>
+<h3 id="01--常见幻觉测五十题涨两分就开香槟">01 · 常见幻觉：测五十题涨两分就开香槟</h3>
+<p>工程样本量主推演图第 1 层在 <code translate="no" class="notranslate">N=50</code> 起点立起计分器：准确率从 <code translate="no" class="notranslate">60%</code>（答对 <code translate="no" class="notranslate">30</code> 题）跳到 <code translate="no" class="notranslate">62%</code>，账面上涨了 <code translate="no" class="notranslate">2</code> 个百分点，物理现实里仅仅<strong>多答对了 <code translate="no" class="notranslate">1</code> 道题</strong>。不标置信区间就拿这 <code translate="no" class="notranslate">1</code> 道题的波动去发版开香槟，纯属盲猜。</p>
+<h3 id="02--抽样模拟五十题里的抛硬币噪声海">02 · 抽样模拟：五十题里的抛硬币噪声海</h3>
+<p>主推演图第 2 层展开确定性抽样模拟：拿真实准确率为 <code translate="no" class="notranslate">60%</code> 的<strong>同一个模型</strong>，每次从题库随机抽 <code translate="no" class="notranslate">N=50</code> 题重测 <code translate="no" class="notranslate">200</code> 轮，得分落点在 <code translate="no" class="notranslate">46%</code> 到 <code translate="no" class="notranslate">74%</code> 之间散成一片噪声海。按二项分布标准误 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>SE</mtext><mo>=</mo><msqrt><mrow><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>N</mi></mrow></msqrt><mo>≈</mo><mn>6.93</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\text{SE} = \sqrt{p(1-p)/N} \approx 6.93\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">SE</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.24em;vertical-align:-0.305em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.935em;"><span class="svg-align" style="top:-3.2em;"><span class="pstrut" style="height:3.2em;"></span><span class="mord" style="padding-left:1em;"><span class="mord mathnormal">p</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">p</span><span class="mclose">)</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.895em;"><span class="pstrut" style="height:3.2em;"></span><span class="hide-tail" style="min-width:1.02em;height:1.28em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.28em" viewBox="0 0 400000 1296" preserveAspectRatio="xMinYMin slice"><path d="M263,681c0.7,0,18,39.7,52,119
+c34,79.3,68.167,158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120
+c340,-704.7,510.7,-1060.3,512,-1067
+l0 -0
+c4.7,-7.3,11,-11,19,-11
+H40000v40H1012.3
+s-271.3,567,-271.3,567c-38.7,80.7,-84,175,-136,283c-52,108,-89.167,185.3,-111.5,232
+c-22.3,46.7,-33.8,70.3,-34.5,71c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1
+s-109,-253,-109,-253c-72.7,-168,-109.3,-252,-110,-252c-10.7,8,-22,16.7,-34,26
+c-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26s76,-59,76,-59s76,-60,76,-60z
+M1001 80h400000v40h-400000z"></path></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.305em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">6.93%</span></span></span></span>，单次评测的 <code translate="no" class="notranslate">95% CI</code> 高达 <strong><code translate="no" class="notranslate">±13.6%</code></strong>；把真实的 <code translate="no" class="notranslate">+2%</code> 提升放进这条宽误差带，统计检出把握（Statistical Power）只有可怜的 <strong><code translate="no" class="notranslate">11%</code></strong>——真有效的改进十次会漏掉九次。</p>
+<h3 id="03--核心标尺先定最小可检测效应-mde">03 · 核心标尺：先定最小可检测效应 MDE</h3>
+<p>主推演图第 3 层立起决定题量的三把统计标尺（Cohen, 1988）：</p>
+<ol>
+<li><strong>最小可检测效应 <code translate="no" class="notranslate">MDE</code>（Minimum Detectable Effect）</strong>：业务上值得感知、值得付出发版成本的最小真实提升幅度；</li>
+<li><strong>假阳性闸门 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>5</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\alpha = 5\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">5%</span></span></span></span></strong>：把纯随机波动误判成有效提升的风险上限压在 <code translate="no" class="notranslate">5%</code>；</li>
+<li><strong>统计功效闸门 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>β</mi><mo>≥</mo><mn>80</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">1 - \beta \ge 80\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">80%</span></span></span></span></strong>：当真实提升达到 <code translate="no" class="notranslate">MDE</code> 时，评测至少有 <code translate="no" class="notranslate">80%</code> 的把握亮绿灯检出。脱离 <code translate="no" class="notranslate">MDE</code> 与功效门槛空谈“测多少题够用”，全是在拍脑袋瞎蒙。</li>
+</ol>
+<h3 id="04--功效曲线为什么两分提升要上千题">04 · 功效曲线：为什么两分提升要上千题</h3>
+<p>主推演图第 4 层绘出连续样本量与功效曲线：双样本独立比例检验下，最低样本量满足平方反比公式 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≈</mo><mfrac><mrow><mn>2</mn><mo stretchy="false">(</mo><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mi mathvariant="normal">/</mi><mn>2</mn></mrow></msub><mo>+</mo><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>β</mi></mrow></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo></mrow><msup><mtext>MDE</mtext><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">N \approx \frac{2(z_{1-\alpha/2} + z_{1-\beta})^2 \bar{p}(1-\bar{p})}{\text{MDE}^2}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.5561em;vertical-align:-0.3636em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1926em;"><span style="top:-2.6364em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">MDE</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7908em;"><span style="top:-2.8305em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.5686em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="mopen mtight">(</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3448em;margin-left:-0.044em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5357em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span><span class="mord mtight">/2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3695em;"><span></span></span></span></span></span></span><span class="mbin mtight">+</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.044em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0528em;">β</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2901em;"><span></span></span></span></span></span></span><span class="mclose mtight"><span class="mclose mtight">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord accent mtight"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="mord mathnormal mtight">p</span></span><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord mtight">ˉ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span><span class="mopen mtight">(</span><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord accent mtight"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.5678em;"><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="mord mathnormal mtight">p</span></span><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord mtight">ˉ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3636em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>。以基线 <code translate="no" class="notranslate">p ≈ 60%</code> ：</p>
+<ul>
+<li>只抓 <code translate="no" class="notranslate">MDE = 10%</code> 的大涨跌：约 <strong><code translate="no" class="notranslate">190</code> 题</strong>即可跨过 <code translate="no" class="notranslate">80%</code> 功效线；</li>
+<li>收紧一半看 <code translate="no" class="notranslate">MDE = 5%</code>：题量翻四倍涨到约 <strong><code translate="no" class="notranslate">760</code> 题</strong>；</li>
+<li>若死磕 <code translate="no" class="notranslate">MDE = 2%</code> 的精细模型升级：独立抽样直接飙升至约 <strong><code translate="no" class="notranslate">3100</code> 题</strong>（参见 Card et al., EMNLP 2020 对小样本 NLP 基准欠功效的系统审计）。</li>
+</ul>
+<h3 id="05--降本捷径同题配对把样本量砍半">05 · 降本捷径：同题配对把样本量砍半</h3>
+<p>三千多道题每轮重跑太贵怎么办？主推演图第 5 层叠加上期讲到的<strong>同题配对层</strong>，用光学检视镜对准 McNemar (1947) 与 Miller (2024) 配对方差公式：当新旧两版答同一批锁死考题时，“两版都答对”和“两版都答错”的一致题对净差为零，题目难度直接抵消；方差仅由“一胜一负”的分歧题比例 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mtext>disc</mtext></msub><mo>=</mo><msub><mi>p</mi><mn>01</mn></msub><mo>+</mo><msub><mi>p</mi><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">p_{\text{disc}} = p_{01} + p_{10}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">disc</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">01</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">10</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 决定：</p>
+<span class="katex-display notranslate" translate="no"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>N</mi><mtext>paired</mtext></msub><mo>≈</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mi mathvariant="normal">/</mi><mn>2</mn></mrow></msub><mo>+</mo><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>β</mi></mrow></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>⋅</mo><msub><mi>p</mi><mtext>disc</mtext></msub></mrow><msup><mtext>MDE</mtext><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">N_{\text{paired}} \approx \frac{(z_{1-\alpha/2} + z_{1-\beta})^2 \cdot p_{\text{disc}}}{\text{MDE}^2}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">paired</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3366em;vertical-align:-0.7773em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.5593em;"><span style="top:-2.2227em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord text"><span class="mord">MDE</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8873em;"><span style="top:-3.1362em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.7452em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.5198em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0037em;">α</span><span class="mord mtight">/2</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3552em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.044em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0528em;">β</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">disc</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7773em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<p>在典型同题分歧率下，同样抓 <code translate="no" class="notranslate">MDE = 2%</code> 的样本量下限从独立抽样的 <code translate="no" class="notranslate">3100</code> 题直接砍到约 <strong><code translate="no" class="notranslate">1100</code> 题</strong>！</p>
+<h3 id="06--开测门禁终端反推最低题量与功效">06 · 开测门禁：终端反推最低题量与功效</h3>
+<p>主推演图第 6 层接入开测前 CLI 统计功效门禁：实验发起前输入基线胜率、历史配对分歧率 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mtext>disc</mtext></msub></mrow><annotation encoding="application/x-tex">p_{\text{disc}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">disc</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与目标 <code translate="no" class="notranslate">MDE</code>，终端自动反推最低样本量。一旦有人强填 <code translate="no" class="notranslate">N=50</code> 试图去跑目标 <code translate="no" class="notranslate">2%</code> 的 AB 对比评测，门禁当场亮起功效不足红灯拦截任务，从源头省下无效评测算力与误判上线风险。</p>
+<h3 id="07--随身算表三档评测样本量工程联单">07 · 随身算表：三档评测样本量工程联单</h3>
+<p>主推演图第 7 层折叠收拢为一张随身《三档评测样本量工程联单》：</p>
+<ol>
+<li><strong>冒烟档 <code translate="no" class="notranslate">50</code> 题</strong>：<code translate="no" class="notranslate">MDE ≈ ±15%</code>，专用于代码提交后快速排查接口崩盘、解析报错或提示词模板损坏，严禁用来给模型排座次；</li>
+<li><strong>日常迭代档 <code translate="no" class="notranslate">400</code> 题（同题配对）</strong>：稳抓 <code translate="no" class="notranslate">MDE ≈ ±5%</code> 的提示词调优或检索重排收益，兼顾日常迭代速度与置信度；</li>
+<li><strong>发版门禁档 <code translate="no" class="notranslate">1500+</code> 题（同题配对）</strong>：在 <code translate="no" class="notranslate">1100</code> 题理论下限之上留足分歧率波动余量，稳稳锁死 <code translate="no" class="notranslate">MDE ≈ ±2%</code> 的正式换模与全量上线决策。</li>
+</ol>
+<p><strong>诚实工程边界</strong>：配对样本量强依赖于两方案的真实分歧率 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mtext>disc</mtext></msub></mrow><annotation encoding="application/x-tex">p_{\text{disc}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">disc</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与基线准确率 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span>——微调同一模型的提示词时分歧率较低（往往 <code translate="no" class="notranslate">15%–25%</code>），所需题量更省；跨家族更换底座模型时分歧率可能升至 <code translate="no" class="notranslate">35%–45%</code>，此时最低题量须按实测预跑分歧率动态上调。若单次评测使用连续打分（如 <code translate="no" class="notranslate">1–5</code> 分量表）或一题多采（<code translate="no" class="notranslate">Pass@k</code>），应按连续配对 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> 检验标准差重算，且多候选并跑时须对 <span class="katex notranslate" translate="no"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span> 做多重比较校正。</p>
+<h3 id="08--推演收口">08 · 推演收口</h3>
+<p>主推演图第 8 层落槌定音：<strong>先锁死 <code translate="no" class="notranslate">MDE</code> 与 <code translate="no" class="notranslate">80%</code> 统计功效门槛，样本量从来不是拍脑袋的玄学</strong>。同时抛出下一篇专栏文章 的核心悬念：为了降本换了更便宜的新模型，大盘总均分没掉就真的万事大吉了吗？怎么证明新模型没有暗伤高价值核心用户？</p>
+<h2 id="三关键数据与边界备忘">三、关键数据与边界备忘</h2>
+<table>
+<thead>
+<tr>
+<th align="left">维度 / 指标</th>
+<th align="left">数值 / 判定阈值</th>
+<th align="left">数据性质与适用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code translate="no" class="notranslate">N=50</code> 小样本分辨率与误差带</td>
+<td align="left">涨 <code translate="no" class="notranslate">2%</code> = 仅多对 <code translate="no" class="notranslate">1</code> 题；<code translate="no" class="notranslate">95% CI = ±13.6%</code>，<code translate="no" class="notranslate">SE ≈ 6.9%</code></td>
+<td align="left">基于基线 <code translate="no" class="notranslate">p=60%</code> 二项分布推导；检出 <code translate="no" class="notranslate">+2%</code> 的统计功效仅约 <code translate="no" class="notranslate">11%</code></td>
+</tr>
+<tr>
+<td align="left">统计检验标准双闸门</td>
+<td align="left">双侧假阳性率 <code translate="no" class="notranslate">α = 5%</code>，统计功效 <code translate="no" class="notranslate">Power >= 80%</code></td>
+<td align="left">源自 Cohen (1988) 实验设计通用工程基准；高风险医疗金融发版可将功效提至 <code translate="no" class="notranslate">90%</code></td>
+</tr>
+<tr>
+<td align="left">独立抽样样本量阶梯（平方反比）</td>
+<td align="left"><code translate="no" class="notranslate">MDE 10% → 190 题</code> / <code translate="no" class="notranslate">5% → 760 题</code> / <code translate="no" class="notranslate">2% → 3100 题</code></td>
+<td align="left">基于 <code translate="no" class="notranslate">p≈60%</code> 独立双比例检验；体现 <code translate="no" class="notranslate">MDE</code> 缩半、所需题量翻四倍铁律</td>
+</tr>
+<tr>
+<td align="left">同题配对降本下限（<code translate="no" class="notranslate">MDE = 2%</code>）</td>
+<td align="left"><code translate="no" class="notranslate">3100 题 → 约 1100 题</code>（按分歧率约 <code translate="no" class="notranslate">28%</code> 折算）</td>
+<td align="left">基于 McNemar (1947) / Miller (2024) 配对方差公式；实际题量随分歧率线性浮动</td>
+</tr>
+<tr>
+<td align="left">第一档：冒烟测试题量</td>
+<td align="left"><code translate="no" class="notranslate">50 题</code>（<code translate="no" class="notranslate">MDE ≈ ±15%</code>）</td>
+<td align="left">工程联单参考档位；仅用于 CI/CD 拦截管道崩盘与格式大面积报错，禁止比较微弱分差</td>
+</tr>
+<tr>
+<td align="left">第二档：日常调优迭代题量</td>
+<td align="left"><code translate="no" class="notranslate">400 题</code> 同题配对（<code translate="no" class="notranslate">MDE ≈ ±5%</code>）</td>
+<td align="left">工程联单参考档位；适用于日常 Prompt 与 RAG 策略调优筛选</td>
+</tr>
+<tr>
+<td align="left">第三档：正式发版门禁题量</td>
+<td align="left"><code translate="no" class="notranslate">1500+ 题</code> 同题配对（<code translate="no" class="notranslate">MDE ≈ ±2%</code>）</td>
+<td align="left">工程联单参考档位；已预留分歧率安全余量，多组横向对比时须叠加多重假设检验校正</td>
+</tr>
+<tr>
+<td align="left">权威统计学参考来源</td>
+<td align="left">Cohen (1988) / McNemar (1947) / Card EMNLP 2020 / Miller 2024</td>
+<td align="left">统计功效分析与大模型评测误差棒核心方法论文献</td>
+</tr>
+</tbody>
+</table> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/orthogonal-ab-attribution-for-llm/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">改了提示词又换了模型，涨的 5 分到底算谁的？</div> </a> <a href="/posts/cost-down-non-inferiority-gate/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">换了更便宜的新模型，怎么证明没伤到核心用户？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一核心痛点与结论速览" data-toc-slug="一核心痛点与结论速览">一、核心痛点与结论速览</a> </li><li class="toc-item depth-2"> <a href="#二关键机制与推演拆解" data-toc-slug="二关键机制与推演拆解">二、关键机制与推演拆解</a> </li><li class="toc-item depth-3"> <a href="#01--常见幻觉测五十题涨两分就开香槟" data-toc-slug="01--常见幻觉测五十题涨两分就开香槟">01 · 常见幻觉：测五十题涨两分就开香槟</a> </li><li class="toc-item depth-3"> <a href="#02--抽样模拟五十题里的抛硬币噪声海" data-toc-slug="02--抽样模拟五十题里的抛硬币噪声海">02 · 抽样模拟：五十题里的抛硬币噪声海</a> </li><li class="toc-item depth-3"> <a href="#03--核心标尺先定最小可检测效应-mde" data-toc-slug="03--核心标尺先定最小可检测效应-mde">03 · 核心标尺：先定最小可检测效应 MDE</a> </li><li class="toc-item depth-3"> <a href="#04--功效曲线为什么两分提升要上千题" data-toc-slug="04--功效曲线为什么两分提升要上千题">04 · 功效曲线：为什么两分提升要上千题</a> </li><li class="toc-item depth-3"> <a href="#05--降本捷径同题配对把样本量砍半" data-toc-slug="05--降本捷径同题配对把样本量砍半">05 · 降本捷径：同题配对把样本量砍半</a> </li><li class="toc-item depth-3"> <a href="#06--开测门禁终端反推最低题量与功效" data-toc-slug="06--开测门禁终端反推最低题量与功效">06 · 开测门禁：终端反推最低题量与功效</a> </li><li class="toc-item depth-3"> <a href="#07--随身算表三档评测样本量工程联单" data-toc-slug="07--随身算表三档评测样本量工程联单">07 · 随身算表：三档评测样本量工程联单</a> </li><li class="toc-item depth-3"> <a href="#08--推演收口" data-toc-slug="08--推演收口">08 · 推演收口</a> </li><li class="toc-item depth-2"> <a href="#三关键数据与边界备忘" data-toc-slug="三关键数据与边界备忘">三、关键数据与边界备忘</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

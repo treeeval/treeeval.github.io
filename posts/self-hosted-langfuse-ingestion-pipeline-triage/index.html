@@ -1,0 +1,482 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Langfuse Web 页面能打开，为什么后台一条 Trace 都写不进去？ · TreeEval</title><meta name="description" content="在内网私有化部署 Langfuse v4（v4.79+）时，极易踩中“控制台网页秒开、账号能正常登录、Python SDK v5 上报全回 HTTP 200 OK，后台列表却是 0 条记录”的假活陷阱。..."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/self-hosted-langfuse-ingestion-pipeline-triage/#article","url":"https://treeeval.github.io/posts/self-hosted-langfuse-ingestion-pipeline-triage/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/self-hosted-langfuse-ingestion-pipeline-triage/"},"headline":"Langfuse Web 页面能打开，为什么后台一条 Trace 都写不进去？","description":"在内网私有化部署 Langfuse v4（v4.79+）时，极易踩中“控制台网页秒开、账号能正常登录、Python SDK v5 上报全回 HTTP 200 OK，后台列表却是 0 条记录”的假活陷阱。...","datePublished":"2026-11-05","dateModified":"2026-11-05","inLanguage":"zh-CN","keywords":["Langfuse实战","可观测性","基础设施"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>Langfuse Web 页面能打开，为什么后台一条 Trace 都写不进去？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-11-05</span>  <span>·</span> <span>约 11 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Langfuse实战</span><span class="tag-chip">#可观测性</span><span class="tag-chip">#基础设施</span> </div> </header> <div class="prose" id="article-prose"> <blockquote>
+<p><strong>导读</strong>：在内网私有化部署 Langfuse v4（<code translate="no" class="notranslate">v4.79+</code>）时，极易踩中“控制台网页秒开、账号能正常登录、Python SDK v5 上报全回 <code translate="no" class="notranslate">HTTP 200 OK</code>，后台列表却是 <code translate="no" class="notranslate">0</code> 条记录”的假活陷阱。根源在于 v4 自托管采用**双应用容器（<code translate="no" class="notranslate">langfuse-web</code> + <code translate="no" class="notranslate">langfuse-worker</code>）× 四状态底座（<code translate="no" class="notranslate">PostgreSQL</code> + <code translate="no" class="notranslate">ClickHouse</code> + <code translate="no" class="notranslate">Redis / Valkey</code> + <code translate="no" class="notranslate">S3 / MinIO</code>）**异步解耦架构：能登录仅证明 <code translate="no" class="notranslate">Web + PostgreSQL</code> 存活；真正负责落盘的「<code translate="no" class="notranslate">S3</code> 原始桶 → <code translate="no" class="notranslate">Redis</code> 指针队列 → <code translate="no" class="notranslate">Worker</code> 消费 → <code translate="no" class="notranslate">ClickHouse</code> 单表 <code translate="no" class="notranslate">observations</code>」一旦断链，请求便会静默积压。本文拆解六组件边界、四步排障命令与诚实验真红线。</p>
+</blockquote>
+<hr>
+<h2 id="一适用边界何时不该强上六组件自托管">一、适用边界：何时不该强上六组件自托管？</h2>
+<p>拉起生产级自托管集群前，先明确三条工程边界：</p>
+<ol>
+<li><strong>短周期验证或低频离线脚本</strong>：若仅在脱敏公开样本上跑百余条回归测试，使用受控托管环境即可省去同时运维关系库、列式库、对象桶与内存队列的负担。</li>
+<li><strong>缺乏多底座联合恢复演练</strong>：自托管持久化状态横跨 <code translate="no" class="notranslate">PostgreSQL</code>、<code translate="no" class="notranslate">ClickHouse</code> 与 <code translate="no" class="notranslate">S3 / MinIO</code> 三端；只配定时备份而未在隔离环境跑通恢复演练并记录 <code translate="no" class="notranslate">RPO / RTO</code> 前，切勿宣称“灾备已就绪”。</li>
+<li><strong>禁止拿 <code translate="no" class="notranslate">/api/public/health</code> 返回 <code translate="no" class="notranslate">200</code> 当验收</strong>：健康端点仅代表进程当刻可达，不能证明客户端鉴权、对象落桶、异步消费或列存落表正常；未完成受保护写入与同 <code translate="no" class="notranslate">trace_id</code> 回读前，状态必须保持 <code translate="no" class="notranslate">prototype / L1</code>。</li>
+</ol>
+<p>一旦业务涉及数据不出域合规红线与高并发多步 Agent 观测落盘，吃透六组件异步流水线就是必选基本功。</p>
+<hr>
+<h2 id="二朴素假活反模式-vs-langfuse-v4-六组件解法">二、朴素假活反模式 vs Langfuse v4 六组件解法</h2>
+<h3 id="01--假活悖论页面能开接口回-200为何列表是-0-条">01 · 假活悖论：页面能开、接口回 <code translate="no" class="notranslate">200</code>，为何列表是 <code translate="no" class="notranslate">0</code> 条？</h3>
+<p>典型排障现场极具欺骗性：浏览器打开 <code translate="no" class="notranslate">https://langfuse.example.org</code> 顺利登录建项，客户端连发 <code translate="no" class="notranslate">100</code> 条 OTLP 请求全部收到 <code translate="no" class="notranslate">200 OK</code>，唯独观测列表一片空白。原因很直接：登录与管理项目只走 <strong><code translate="no" class="notranslate">langfuse-web ↔ PostgreSQL</code></strong> 同步关系链路；即便其余四个异步组件全挂，前端界面依旧完好如常。</p>
+<h3 id="02--六件套拆解双容器与四底座物理隔离">02 · 六件套拆解：双容器与四底座物理隔离</h3>
+<p>依据官方容器规范，v4 自托管按读写特征严格分摊职责：</p>
+<ul>
+<li><strong><code translate="no" class="notranslate">langfuse-web</code></strong>：无状态入口（高可用建议至少 <code translate="no" class="notranslate">2</code> 实例），服务控制台 UI 与 <code translate="no" class="notranslate">/api/public/otel/v1/traces</code> 收包接口；</li>
+<li><strong><code translate="no" class="notranslate">PostgreSQL</code></strong>：存用户权限、项目密钥哈希、Prompt 版本与 Dataset 元数据；</li>
+<li><strong><code translate="no" class="notranslate">S3 / MinIO</code></strong>：对象存储桶（如 <code translate="no" class="notranslate">events</code>），承接原始大载荷与多模态附件；</li>
+<li><strong><code translate="no" class="notranslate">Redis / Valkey</code></strong>：承担高速缓存与 <code translate="no" class="notranslate">BullMQ</code> 异步任务队列；</li>
+<li><strong><code translate="no" class="notranslate">langfuse-worker</code></strong>：后台消费容器，拉取队列任务、读取对象桶报文并完成计费转换；</li>
+<li><strong><code translate="no" class="notranslate">ClickHouse</code></strong>：列式 OLAP 底座，批量写入 v4 不可变单表 <code translate="no" class="notranslate">observations</code> 与 <code translate="no" class="notranslate">scores</code>。</li>
+</ul>
+<h3 id="03--指针与载荷分离为何大报文先落-s3--minio">03 · 指针与载荷分离：为何大报文先落 <code translate="no" class="notranslate">S3 / MinIO</code>？</h3>
+<p>长上下文与多步检索请求发往 OTLP 端点的原始报文常达上百 KB。若直接塞入 <code translate="no" class="notranslate">Redis</code>，高并发下内存极易爆满阻塞。v4 采用**「大件入仓、小票排号」设计**：<code translate="no" class="notranslate">langfuse-web</code> 校验 <code translate="no" class="notranslate">Basic base64(pk:sk)</code> 后，先将完整载荷流式写入 <code translate="no" class="notranslate">S3 / MinIO</code> 的 <code translate="no" class="notranslate">events</code> 桶，再向 <code translate="no" class="notranslate">Redis / BullMQ</code> 推入一条<strong>不足 <code translate="no" class="notranslate">1 KB</code> 的路径指针</strong>，即可毫秒级返回 <code translate="no" class="notranslate">200/202</code>。</p>
+<h3 id="04--异步断链推演三处典型静默堆积点">04 · 异步断链推演：三处典型静默堆积点</h3>
+<p>顺着小票流向即可看清三处高频断链点：</p>
+<ol>
+<li><strong><code translate="no" class="notranslate">Worker</code> 漏启或崩溃</strong>：只启动 <code translate="no" class="notranslate">Web</code> 时，收包落桶与回 <code translate="no" class="notranslate">200</code> 照常运行，<code translate="no" class="notranslate">Redis</code> 队列积压至 <code translate="no" class="notranslate">4,820</code> 条无人消费，<code translate="no" class="notranslate">ClickHouse</code> 行数恒为 <code translate="no" class="notranslate">0</code>；</li>
+<li><strong>双端 <code translate="no" class="notranslate">S3</code> 配置不一致</strong>：<code translate="no" class="notranslate">Web</code> 与 <code translate="no" class="notranslate">Worker</code> 挂载的桶名、端点或密钥错位，导致消费端读桶报 <code translate="no" class="notranslate">AccessDenied</code>；</li>
+<li><strong><code translate="no" class="notranslate">ClickHouse</code> 磁盘满或迁移失败</strong>：<code translate="no" class="notranslate">Worker</code> 批量插入 <code translate="no" class="notranslate">observations</code> 抛错并反复退回重试队列。</li>
+</ol>
+<h3 id="05--终端四步排查顺着水流秒级定责">05 · 终端四步排查：顺着水流秒级定责</h3>
+<p>排障切忌盲目重启全部容器冲毁现场。顺着水流敲四条命令即可锁定根因：先查 <code translate="no" class="notranslate">S3</code> 的 <code translate="no" class="notranslate">events</code> 桶有无新对象落盘；再看 <code translate="no" class="notranslate">Redis</code> 队列待处理深度是否只涨不消；接着翻看 <code translate="no" class="notranslate">langfuse-worker</code> 报错日志；最后查 <code translate="no" class="notranslate">ClickHouse</code> 行数并用同 <code translate="no" class="notranslate">trace_id</code> 回读核对。</p>
+<h3 id="06--架构对决为什么不直接同步写-postgresql">06 · 架构对决：为什么不直接同步写 <code translate="no" class="notranslate">PostgreSQL</code>？</h3>
+<p>为何不省掉四个组件，让网关直接同步 <code translate="no" class="notranslate">INSERT</code> 进 <code translate="no" class="notranslate">PostgreSQL</code>？在突发大模型流量下，单次 Agent 会话并发涌入十余条大报文，同步事务直写会迅速打满关系库连接池，触发行锁争抢与 <code translate="no" class="notranslate">TOAST</code> 膨胀，反过来拖垮控制台登录与在线读取 <code translate="no" class="notranslate">Prompt</code> 的主链路。v4 靠 <code translate="no" class="notranslate">S3</code> 缓冲体积、靠 <code translate="no" class="notranslate">ClickHouse</code> 批量列存写入，换来主业务零阻塞。</p>
+<h3 id="07--故障分诊矩阵与诚实边界">07 · 故障分诊矩阵与诚实边界</h3>
+<p>对照状态码与队列水位即可秒锁坏件：上报直报 <code translate="no" class="notranslate">500</code> 查 <code translate="no" class="notranslate">S3</code> 桶与密钥；回 <code translate="no" class="notranslate">200</code> 却积压紧盯 <code translate="no" class="notranslate">Worker</code>；消费端重试风暴则核对 <code translate="no" class="notranslate">ClickHouse</code> 磁盘与迁移表。</p>
+<h3 id="08--验收收口">08 · 验收收口</h3>
+<p>六组件全绿跑通后，若编排文件留着浮动的 <code translate="no" class="notranslate">:latest</code> 标签，或随手升级了 SDK 包，下次重启极易因协议错位再度静默丢包——下一篇专栏文章 将拆解镜像、SDK、OTel 与迁移表的四层版本锁死。</p>
+<hr>
+<h2 id="三最小可复用自托管共享配置与四步排障探针">三、最小可复用自托管共享配置与四步排障探针</h2>
+<p>以下脱敏示例统一采用安全占位符（<code translate="no" class="notranslate">https://langfuse.example.org</code>、<code translate="no" class="notranslate">pk-lf-example</code>），确保 <code translate="no" class="notranslate">Web</code> 与 <code translate="no" class="notranslate">Worker</code> 共享同源凭据并完成回读验真：</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="yaml" translate="no"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># docker-compose.snippet.yml</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">x-langfuse-common-env</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#D73A49;--shiki-dark:#F97583">&#x26;</span><span style="color:#6F42C1;--shiki-dark:#B392F0">langfuse-common-env</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  DATABASE_URL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"postgresql://postgres:pg-pass-example@postgres:5432/langfuse"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  CLICKHOUSE_URL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"http://clickhouse:8123"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  CLICKHOUSE_MIGRATION_URL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"clickhouse://clickhouse:9000"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  CLICKHOUSE_USER</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"default"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  CLICKHOUSE_PASSWORD</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ch-pass-example"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  REDIS_HOST</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"redis"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  REDIS_PORT</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"6379"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  REDIS_AUTH</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"redis-pass-example"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  LANGFUSE_S3_EVENT_UPLOAD_BUCKET</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"langfuse-events"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"http://minio:9000"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"minio-key-example"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"minio-secret-example"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"true"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">services</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  langfuse-web</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    image</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">langfuse/langfuse:4.79.0</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    environment</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">      &#x3C;&#x3C;</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#24292E;--shiki-dark:#E1E4E8">langfuse-common-env</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">      NEXTAUTH_URL</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"https://langfuse.example.org"</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">  langfuse-worker</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    image</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">langfuse/langfuse-worker:4.79.0</span></span>
+<span class="line"><span style="color:#22863A;--shiki-dark:#85E89D">    environment</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">      &#x3C;&#x3C;</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#24292E;--shiki-dark:#E1E4E8">langfuse-common-env</span></span></code></pre>
+<p>四步容器排障与同 ID 回读脚本：</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" translate="no"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">#!/usr/bin/env bash</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">set</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -euo</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> pipefail</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 1. 核对 S3 / MinIO events 桶是否有新原始报文</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">mc</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> ls</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> local/langfuse-events/otel/</span><span style="color:#D73A49;--shiki-dark:#F97583"> |</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> tail</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -n</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 5</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 2. 核对 Redis BullMQ 待消费队列深度</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">redis-cli</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -h</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 127.0.0.1</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 6379</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> LLEN</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "bull:otel-ingestion-queue:wait"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 3. 检查 langfuse-worker 容器尾部错误日志</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">docker</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> compose</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> logs</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> --tail=30</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> langfuse-worker</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 4. 核对 ClickHouse 不可变单表行数并按同 trace_id 回读</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">clickhouse-client</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> --query</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "SELECT count() FROM observations"</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">curl</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -fsS</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -u</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "pk-lf-example:sk-lf-example"</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">  "https://langfuse.example.org/api/public/v2/observations?traceId=0123456789abcdef0123456789abcdef"</span></span></code></pre>
+<hr>
+<h2 id="四双面成本与失效边界账本">四、双面成本与失效边界账本</h2>
+<table>
+<thead>
+<tr>
+<th align="left">审计维度</th>
+<th align="left">只看页面 <code translate="no" class="notranslate">200</code> 朴素反模式</th>
+<th align="left">v4 六组件逐段验真方案</th>
+<th align="left">失效边界与工程对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>存活判定深度</strong></td>
+<td align="left">登录页打开或 <code translate="no" class="notranslate">/health 200</code> 即报平安</td>
+<td align="left">拆开进程响应、依赖就绪与写入回读三级核验</td>
+<td align="left"><code translate="no" class="notranslate">health 200</code> 仅代表进程可达，未凭同 <code translate="no" class="notranslate">trace_id</code> 回读前严禁宣称全链路跑通</td>
+</tr>
+<tr>
+<td align="left"><strong>大报文内存保护</strong></td>
+<td align="left">重载荷直塞内存队列易爆满阻塞</td>
+<td align="left"><code translate="no" class="notranslate">S3</code> 存百 KB 报文 + <code translate="no" class="notranslate">Redis</code> 推 <code translate="no" class="notranslate">&#x3C;1 KB</code> 指针</td>
+<td align="left">自建 MinIO 内网地址须开启 <code translate="no" class="notranslate">FORCE_PATH_STYLE="true"</code> 防止桶域名解析失败</td>
+</tr>
+<tr>
+<td align="left"><strong>双端配置一致性</strong></td>
+<td align="left">手工维护两套环境变量易漏配消费端</td>
+<td align="left">YAML 锚点或统一 Secret 挂载至 <code translate="no" class="notranslate">Web</code> 与 <code translate="no" class="notranslate">Worker</code></td>
+<td align="left">任一端漏配存储或分析库变量都会造成“收包成功、落表为零”假活</td>
+</tr>
+<tr>
+<td align="left"><strong>高可用与吞吐</strong></td>
+<td align="left">单实例重启易抖动丢连接</td>
+<td align="left">至少 <code translate="no" class="notranslate">2</code> 个 <code translate="no" class="notranslate">Web</code> 实例配水平扩展 <code translate="no" class="notranslate">Worker</code></td>
+<td align="left">异步批处理存在秒级延迟，验收脚本须带短退避轮询核对落盘</td>
+</tr>
+<tr>
+<td align="left"><strong>运维纳管成本</strong></td>
+<td align="left">看似省容器，洪峰期易拖垮 <code translate="no" class="notranslate">PG</code> 连接池</td>
+<td align="left">同时纳管 <code translate="no" class="notranslate">PG + CH + Redis + S3</code> 四套底座</td>
+<td align="left">须为列存与对象桶配置 TTL 清理与磁盘水位告警，防止写满停摆</td>
+</tr>
+<tr>
+<td align="left"><strong>灾备可恢复边界</strong></td>
+<td align="left">配好定时导出脚本即视为安全</td>
+<td align="left">覆盖关系库、列存与对象桶三端协同备份</td>
+<td align="left"><strong>配置备份绝不等于能恢复</strong>；未做隔离环境恢复演练与 <code translate="no" class="notranslate">RPO/RTO</code> 记录前保持 <code translate="no" class="notranslate">L1</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="五工程收束">五、工程收束</h2>
+<p>吃透 Langfuse v4 自托管架构的关键并非死记端口号，而是守住清晰的数据因果链：<strong><code translate="no" class="notranslate">PostgreSQL</code> 管控制台与提示词事务，<code translate="no" class="notranslate">S3 / MinIO</code> 扛原始大报文，<code translate="no" class="notranslate">Redis</code> 传轻量小票，<code translate="no" class="notranslate">Worker</code> 异步削峰消费，<code translate="no" class="notranslate">ClickHouse</code> 落不可变观测单表</strong>。顺着水流逐段核对并用同 <code translate="no" class="notranslate">trace_id</code> 回读收口，才能彻底告别假活盲区。</p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/fifteen-minute-incident-to-regression-ratchet/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">线上突然答崩一单，怎么在 15 分钟内从抓现场走到永久免疫？——Langfuse v4 排障定界与回归棘轮实战</div> </a> <a href="/posts/otel-sdk-four-layer-version-pinning/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">随手升级了一个包，为什么线上追踪静默断链还不报错？Langfuse v4 四层版本锁死实战</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一适用边界何时不该强上六组件自托管" data-toc-slug="一适用边界何时不该强上六组件自托管">一、适用边界：何时不该强上六组件自托管？</a> </li><li class="toc-item depth-2"> <a href="#二朴素假活反模式-vs-langfuse-v4-六组件解法" data-toc-slug="二朴素假活反模式-vs-langfuse-v4-六组件解法">二、朴素假活反模式 vs Langfuse v4 六组件解法</a> </li><li class="toc-item depth-3"> <a href="#01--假活悖论页面能开接口回-200为何列表是-0-条" data-toc-slug="01--假活悖论页面能开接口回-200为何列表是-0-条">01 · 假活悖论：页面能开、接口回 200，为何列表是 0 条？</a> </li><li class="toc-item depth-3"> <a href="#02--六件套拆解双容器与四底座物理隔离" data-toc-slug="02--六件套拆解双容器与四底座物理隔离">02 · 六件套拆解：双容器与四底座物理隔离</a> </li><li class="toc-item depth-3"> <a href="#03--指针与载荷分离为何大报文先落-s3--minio" data-toc-slug="03--指针与载荷分离为何大报文先落-s3--minio">03 · 指针与载荷分离：为何大报文先落 S3 / MinIO？</a> </li><li class="toc-item depth-3"> <a href="#04--异步断链推演三处典型静默堆积点" data-toc-slug="04--异步断链推演三处典型静默堆积点">04 · 异步断链推演：三处典型静默堆积点</a> </li><li class="toc-item depth-3"> <a href="#05--终端四步排查顺着水流秒级定责" data-toc-slug="05--终端四步排查顺着水流秒级定责">05 · 终端四步排查：顺着水流秒级定责</a> </li><li class="toc-item depth-3"> <a href="#06--架构对决为什么不直接同步写-postgresql" data-toc-slug="06--架构对决为什么不直接同步写-postgresql">06 · 架构对决：为什么不直接同步写 PostgreSQL？</a> </li><li class="toc-item depth-3"> <a href="#07--故障分诊矩阵与诚实边界" data-toc-slug="07--故障分诊矩阵与诚实边界">07 · 故障分诊矩阵与诚实边界</a> </li><li class="toc-item depth-3"> <a href="#08--验收收口" data-toc-slug="08--验收收口">08 · 验收收口</a> </li><li class="toc-item depth-2"> <a href="#三最小可复用自托管共享配置与四步排障探针" data-toc-slug="三最小可复用自托管共享配置与四步排障探针">三、最小可复用自托管共享配置与四步排障探针</a> </li><li class="toc-item depth-2"> <a href="#四双面成本与失效边界账本" data-toc-slug="四双面成本与失效边界账本">四、双面成本与失效边界账本</a> </li><li class="toc-item depth-2"> <a href="#五工程收束" data-toc-slug="五工程收束">五、工程收束</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

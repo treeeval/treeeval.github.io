@@ -1,0 +1,416 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>上线一周零报错，为什么用户留存掉了一半？ · TreeEval</title><meta name="description" content="大模型应用上线后，传统运维大盘（HTTP 200 成功率、500 报错数）整周全绿，但核心业务次周留存却断崖腰斩，团队等到滞后的业务周报出炉才被动排障，早已错过止血窗口。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/retention-drop-zero-error-paradox/#article","url":"https://treeeval.github.io/posts/retention-drop-zero-error-paradox/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/retention-drop-zero-error-paradox/"},"headline":"上线一周零报错，为什么用户留存掉了一半？","description":"大模型应用上线后，传统运维大盘（HTTP 200 成功率、500 报错数）整周全绿，但核心业务次周留存却断崖腰斩，团队等到滞后的业务周报出炉才被动排障，早已错过止血窗口。","datePublished":"2026-06-13","dateModified":"2026-06-13","inLanguage":"zh-CN","keywords":["线上评测飞轮","指标工程","Agent评测"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>上线一周零报错，为什么用户留存掉了一半？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-06-13</span>  <span>·</span> <span>约 6 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#线上评测飞轮</span><span class="tag-chip">#指标工程</span><span class="tag-chip">#Agent评测</span> </div> </header> <div class="prose" id="article-prose"> <h2 id="一核心痛点与结论速览">一、核心痛点与结论速览</h2>
+<ul>
+<li><strong>解决什么问题</strong>：大模型应用上线后，传统运维大盘（<code translate="no" class="notranslate">HTTP 200</code> 成功率、<code translate="no" class="notranslate">500</code> 报错数）整周全绿，但核心业务次周留存却断崖腰斩，团队等到滞后的业务周报出炉才被动排障，早已错过止血窗口。</li>
+<li><strong>核心结论</strong>：<code translate="no" class="notranslate">HTTP 200 OK</code> 只证明网络传输管道存活，不代表有效业务交付；<strong>空流率、拒答率、单会话重试率</strong>三条过程暗线构成了大模型特有的“静默降级（Silent Degradation）”，且比留存崩盘提早整整 <code translate="no" class="notranslate">48 小时</code>发出预警。</li>
+<li><strong>带走的唯一动作</strong>：立刻把<strong>空流率、拒答率、同会话重试率</strong>从笼统网关成功率分子中独立拆出，在网关 <code translate="no" class="notranslate">200 OK</code> 之后串联三层过程门禁接入实时告警与自动回滚。</li>
+</ul>
+<h2 id="二关键机制与推演拆解">二、关键机制与推演拆解</h2>
+<h3 id="01--案发现场零报错下的留存腰斩">01 · 案发现场：零报错下的留存腰斩</h3>
+<p>客服助手新版本上线第 7 天，次周留存率从基线 <code translate="no" class="notranslate">48%</code> 断崖跌至 <code translate="no" class="notranslate">23%</code>。诡异的是，传统 APM 监控面板上 <code translate="no" class="notranslate">HTTP 200 = 99.98%</code>、<code translate="no" class="notranslate">500 ALERT = 0</code> 全程绿灯。传统网关监控只负责捕获进程崩溃与连接中断；一旦接口正常返回 <code translate="no" class="notranslate">200</code> 状态码，内容层面的失效便在旧监控口径下完全隐身。</p>
+<h3 id="02--黑匣子剖面200-ok-里的空壳响应">02 · 黑匣子剖面：200 OK 里的空壳响应</h3>
+<p>倒推线上黑匣子日志，纵向剖开 Day 3 的原始 SSE（Server-Sent Events）流式报文可见：外层 HTTP 响应头清楚标着 <code translate="no" class="notranslate">200 OK</code>，流式通道末尾的 <code translate="no" class="notranslate">[DONE]</code> 结束符也按时抵达，但上游推理节点发生超时截断，导致载荷内部 <code translate="no" class="notranslate">delta.content</code> 为空字符串 <code translate="no" class="notranslate">""</code>。前台用户盯着空白气泡干等白屏，后台网关却照常将其记入成功请求。</p>
+<h3 id="03--一号暗线空流率飙升却被算成成功">03 · 一号暗线：空流率飙升却被算成成功</h3>
+<p>在排障终端运行载荷对账脚本 <code translate="no" class="notranslate">audit_stream_payload.py</code>，按真实有效输出字符数与 <code translate="no" class="notranslate">finish_reason</code> 重新核算每笔请求：线上空流与残包率已从日常基线 <code translate="no" class="notranslate">1.8%</code> 飙升至 <code translate="no" class="notranslate">17.4%</code>，而在旧网关统计口径里，这 <code translate="no" class="notranslate">17.4%</code> 的白屏废包被悉数算进成功率分子。参照 Google SRE 的有效负载（Goodput）原则，协议跑通只说明管道没断，空包与截断残包必须从成功分子中剔除并独立建表监控。</p>
+<h3 id="04--二号暗线检索断档触发防御性拒答">04 · 二号暗线：检索断档触发防御性拒答</h3>
+<p>继续排查剩余非空响应流量：输出字符长度达标、JSON/文本结构完整，打开正文却高频出现“抱歉，根据现有资料无法确认”。顺着 RAG 信号电路回溯根因：用户询问新版退货规则时，知识库定时同步任务发生断档（<code translate="no" class="notranslate">Index Sync Lag</code>），导致向量检索命中切片数 <code translate="no" class="notranslate">Top-K Chunks = 0</code>，直接触发下游防幻觉安全兜底模板。中拒答率从 <code translate="no" class="notranslate">3.1%</code> 暴涨至 <code translate="no" class="notranslate">24.6%</code>——合规安全兜底词在避免胡编乱造的同时，也在监控表面掩盖了底层知识库“断粮”。</p>
+<h3 id="05--三线背离黑匣子过程信号先于报错">05 · 三线背离：黑匣子过程信号先于报错</h3>
+<p>将七天线上轨迹接入双舱飞参示波器（Manim <code translate="no" class="notranslate">M08</code> 连续演化曲线），上下两舱呈现彻底背离：上舱传统 APM 的 <code translate="no" class="notranslate">HTTP 200</code> 绿线在 <code translate="no" class="notranslate">99.98%</code> 处纹丝不动；主舱三条过程信号则依次刺破告警基线——<code translate="no" class="notranslate">Day 2.5</code> 空流率率先破线，<code translate="no" class="notranslate">Day 3.2</code> 拒答率紧随抬头，<code translate="no" class="notranslate">Day 4.0</code> 单会话重试率冲上 <code translate="no" class="notranslate">29.5%</code>，比 <code translate="no" class="notranslate">Day 7</code> 周报暴露留存崩盘整整早了 <code translate="no" class="notranslate">48 小时</code>。滞后结果指标只能验尸，实时过程信号才能止血。</p>
+<h3 id="06--三号暗线同题连问五次的重试风暴">06 · 三号暗线：同题连问五次的重试风暴</h3>
+<p>微观会话轨迹场还原了 Day 4 起的真实用户挫败路径：单次会话 <code translate="no" class="notranslate">90 秒</code> 内，用户连续更换 <code translate="no" class="notranslate">5</code> 种问法追问同一笔订单，连续碰上空流或拒答软钉子后，根本懒得点击页面上的“点踩/差评”按钮，直接关掉页面沉默流失。这条重试暗线在静默赶走高价值核心用户的同时，还让无效重复请求把后台推理 Token 账单烧翻了倍。</p>
+<h3 id="07--止血方案三层过程门禁接入告警">07 · 止血方案：三层过程门禁接入告警</h3>
+<p>工程止血不能靠人工肉眼盯盘，须在网关 <code translate="no" class="notranslate">200 OK</code> 之后串联三层自动化过程门禁：</p>
+<ol>
+<li><strong>L1 空流与残包熔断门禁</strong>：实时校验输出有效字符长度与流式结束标志，空流残包率超过 <code translate="no" class="notranslate">3%</code> 立即触发告警与版本回滚；</li>
+<li><strong>L2 拒答×零召回联合审计</strong>：将模型安全拒答率与 RAG 检索 <code translate="no" class="notranslate">Chunks = 0</code> 比例做交叉心跳联审，秒级揪出索引同步断档或权限过滤异常；</li>
+<li><strong>L3 同会话近义连问聚类</strong>：对单会话短窗口内的语义高相似追问实时聚类，把用户的隐性挫败转化为秒级告警信号。</li>
+</ol>
+<p><strong>诚实工程边界</strong>：不同业务域的合理拒答基线差异巨大（如闲聊助手的拒答基线极低，而医疗、法律或金融合规问答本身要求较高的越界拒答率）。上述 <code translate="no" class="notranslate">3%</code> 等阈值不可跨业务硬套固定常数，上线时须基于自身历史稳定期 P95 分位做动态基线标定，并对刻意越狱探针流量做降噪剔除。</p>
+<h3 id="08--结案铁律">08 · 结案铁律</h3>
+<p>本案结案铁律：<strong><code translate="no" class="notranslate">200 OK</code> 只保活，过程信号才保留存</strong>。落地的第一步，就是在监控大盘里把空流率、拒答率、同会话重试率从总成功率中拆出来独立建告警。下一篇专栏文章 将继续追踪另一桩线上悬案：当模型没换、代码一行没改，为什么线上解决率还是在四周内悄悄跌穿了？</p>
+<h2 id="三关键数据与边界备忘">三、关键数据与边界备忘</h2>
+<table>
+<thead>
+<tr>
+<th align="left">维度 / 指标</th>
+<th align="left">数值 / 判定阈值</th>
+<th align="left">数据性质与适用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">次周用户留存率</td>
+<td align="left"><code translate="no" class="notranslate">48% → 23%</code>（相对跌幅 <code translate="no" class="notranslate">-52%</code>）</td>
+<td align="left">滞后业务结果指标，通常存在数天至一周观测延迟</td>
+</tr>
+<tr>
+<td align="left">传统网关可用性</td>
+<td align="left"><code translate="no" class="notranslate">HTTP 200 = 99.98%</code>，<code translate="no" class="notranslate">500 报错 = 0</code></td>
+<td align="left">仅反映网络传输与容器进程存活，对空载荷与语义拒答完全失明</td>
+</tr>
+<tr>
+<td align="left">一号暗线：空流与残包率</td>
+<td align="left">基线 <code translate="no" class="notranslate">1.8% → 17.4%</code>；门禁阈值 <code translate="no" class="notranslate">> 3%</code> 回滚</td>
+<td align="left">需结合 OpenTelemetry GenAI <code translate="no" class="notranslate">finish_reason</code> 与有效字符下限联合判定，阈值按业务 P95 标定</td>
+</tr>
+<tr>
+<td align="left">二号暗线：防御性拒答率</td>
+<td align="left">基线 <code translate="no" class="notranslate">3.1% → 24.6%</code>（伴随 <code translate="no" class="notranslate">Chunks = 0</code>）</td>
+<td align="left">必须与检索零召回率交叉绑定，区分“知识库断粮”与“合规越界正常拒答”</td>
+</tr>
+<tr>
+<td align="left">三号暗线：单会话重试率</td>
+<td align="left">基线 <code translate="no" class="notranslate">4.0% → 29.5%</code>（<code translate="no" class="notranslate">90s</code> 内同题连问 <code translate="no" class="notranslate">5</code> 次）</td>
+<td align="left">需设定会话时间窗（如 <code translate="no" class="notranslate">60s–120s</code>）与句向量余弦相似度阈值，排除正常多轮追问</td>
+</tr>
+<tr>
+<td align="left">过程信号先导预警窗口</td>
+<td align="left">早于 Day 7 周报崩盘约 <code translate="no" class="notranslate">48 小时</code>（<code translate="no" class="notranslate">Day 2.5–4.0</code> 破线）</td>
+<td align="left">体现过程监控相对周期性留存报表的提前止血价值</td>
+</tr>
+<tr>
+<td align="left">可观测性与治理参考框架</td>
+<td align="left">Google SRE SLO / OTel GenAI Conventions / NIST AI RMF 1.0</td>
+<td align="left">行业公开工程标准；指导区分管道存活与有效负载交付（Goodput）及上线后持续退化监测</td>
+</tr>
+</tbody>
+</table> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/github-ci-ai-review-gate/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">轻量级 GitHub CI 与 AI Review 门禁实战</div> </a> <a href="/posts/silent-drift-online-eval-monitoring/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">模型没换代码没改，为什么线上效果悄悄变差了？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一核心痛点与结论速览" data-toc-slug="一核心痛点与结论速览">一、核心痛点与结论速览</a> </li><li class="toc-item depth-2"> <a href="#二关键机制与推演拆解" data-toc-slug="二关键机制与推演拆解">二、关键机制与推演拆解</a> </li><li class="toc-item depth-3"> <a href="#01--案发现场零报错下的留存腰斩" data-toc-slug="01--案发现场零报错下的留存腰斩">01 · 案发现场：零报错下的留存腰斩</a> </li><li class="toc-item depth-3"> <a href="#02--黑匣子剖面200-ok-里的空壳响应" data-toc-slug="02--黑匣子剖面200-ok-里的空壳响应">02 · 黑匣子剖面：200 OK 里的空壳响应</a> </li><li class="toc-item depth-3"> <a href="#03--一号暗线空流率飙升却被算成成功" data-toc-slug="03--一号暗线空流率飙升却被算成成功">03 · 一号暗线：空流率飙升却被算成成功</a> </li><li class="toc-item depth-3"> <a href="#04--二号暗线检索断档触发防御性拒答" data-toc-slug="04--二号暗线检索断档触发防御性拒答">04 · 二号暗线：检索断档触发防御性拒答</a> </li><li class="toc-item depth-3"> <a href="#05--三线背离黑匣子过程信号先于报错" data-toc-slug="05--三线背离黑匣子过程信号先于报错">05 · 三线背离：黑匣子过程信号先于报错</a> </li><li class="toc-item depth-3"> <a href="#06--三号暗线同题连问五次的重试风暴" data-toc-slug="06--三号暗线同题连问五次的重试风暴">06 · 三号暗线：同题连问五次的重试风暴</a> </li><li class="toc-item depth-3"> <a href="#07--止血方案三层过程门禁接入告警" data-toc-slug="07--止血方案三层过程门禁接入告警">07 · 止血方案：三层过程门禁接入告警</a> </li><li class="toc-item depth-3"> <a href="#08--结案铁律" data-toc-slug="08--结案铁律">08 · 结案铁律</a> </li><li class="toc-item depth-2"> <a href="#三关键数据与边界备忘" data-toc-slug="三关键数据与边界备忘">三、关键数据与边界备忘</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>首字慢半秒、吐字卡顿，为什么 200 OK 照样流失？ · TreeEval</title><meta name="description" content="线上网关 HTTP 200 OK 高达 99.95%、端到端平均总耗时 3.2s 完全符合 <= 3.5s 的 SLA，后台 GPU 总吞吐 Token/s 报表也一路创新高，前台却有三成用户在流式回答中途直接关页流失。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/llm-streaming-ttft-itl-goodput/#article","url":"https://treeeval.github.io/posts/llm-streaming-ttft-itl-goodput/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/llm-streaming-ttft-itl-goodput/"},"headline":"首字慢半秒、吐字卡顿，为什么 200 OK 照样流失？","description":"线上网关 HTTP 200 OK 高达 99.95%、端到端平均总耗时 3.2s 完全符合 \u003c= 3.5s 的 SLA，后台 GPU 总吞吐 Token/s 报表也一路创新高，前台却有三成用户在流式回答中途直接关页流失。","datePublished":"2026-06-25","dateModified":"2026-06-25","inLanguage":"zh-CN","keywords":["线上评测飞轮","流式推理性能","指标工程"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>首字慢半秒、吐字卡顿，为什么 200 OK 照样流失？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-06-25</span>  <span>·</span> <span>约 7 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#线上评测飞轮</span><span class="tag-chip">#流式推理性能</span><span class="tag-chip">#指标工程</span> </div> </header> <div class="prose" id="article-prose"> <h2 id="一核心痛点与结论速览">一、核心痛点与结论速览</h2>
+<ul>
+<li><strong>解决什么问题</strong>：线上网关 <code translate="no" class="notranslate">HTTP 200 OK</code> 高达 <code translate="no" class="notranslate">99.95%</code>、端到端平均总耗时 <code translate="no" class="notranslate">3.2s</code> 完全符合 <code translate="no" class="notranslate">&#x3C;= 3.5s</code> 的 SLA，后台 GPU 总吞吐 <code translate="no" class="notranslate">Token/s</code> 报表也一路创新高，前台却有三成用户在流式回答中途直接关页流失。</li>
+<li><strong>核心结论</strong>：单一“端到端平均总耗时”与“原始总吞吐 <code translate="no" class="notranslate">Token/s</code>”会彻底抹平**首字白屏冻结（<code translate="no" class="notranslate">TTFT</code>）<strong>与</strong>句中解码跳针（<code translate="no" class="notranslate">ITL P99</code>）**两大体验断崖；脱离延迟分位数红线硬凑大批量并发，刷出来的全是劝退用户的废算力。</li>
+<li><strong>带走的唯一动作</strong>：废除单一平均总耗时上线标准，压测改为逐 Token 时间戳打点，建立 <strong><code translate="no" class="notranslate">TTFT P95</code> + <code translate="no" class="notranslate">ITL P99</code> + <code translate="no" class="notranslate">TPOT</code> → <code translate="no" class="notranslate">Goodput</code> 有效吞吐</strong> 四维联合放行门禁。</li>
+</ul>
+<h2 id="二关键机制与推演拆解">二、关键机制与推演拆解</h2>
+<h3 id="01--开庭抗辩总耗时达标用户为何关页">01 · 开庭抗辩：总耗时达标用户为何关页</h3>
+<p>真假对比法庭开庭对质：原告席亮出全绿监控条——接口 <code translate="no" class="notranslate">HTTP 200 OK = 99.95%</code>，端到端平均总耗时 <code translate="no" class="notranslate">3.2s</code>（低于 <code translate="no" class="notranslate">3.5s</code> SLA 上限）；被告席当庭翻出客户端漏斗证据：高达 <code translate="no" class="notranslate">31%</code> 的用户在生成中途直接秒关页面。一张“平均分合格证”，恰好成了掩盖首字冻结与半途卡顿的障眼法。</p>
+<h3 id="02--当庭回放同是三秒半体感天差地别">02 · 当庭回放：同是三秒半体感天差地别</h3>
+<p>分屏质证台同步回放两条总耗时同为 <code translate="no" class="notranslate">3.2s</code>、同样输出 <code translate="no" class="notranslate">64 tokens</code> 的示意流：</p>
+<ul>
+<li><strong>对照流（Stream B）</strong>：点击后 <code translate="no" class="notranslate">280ms</code> 秒出首字，随后以 <code translate="no" class="notranslate">35ms/token</code> 稳定节拍匀速吐完，阅读体感顺滑连贯；</li>
+<li><strong>失格流（Stream A）</strong>：点击后先白屏死寂干等 <code translate="no" class="notranslate">2.3s</code>，吐字到句子半途又突然卡死 <code translate="no" class="notranslate">680ms</code>，最后靠末尾突击刷屏凑够 <code translate="no" class="notranslate">3.2s</code> 总时长。总耗时账面完全相等，用户真实体感却一个天上一个地下。</li>
+</ul>
+<h3 id="03--拆解首字与字间ttft-与-itl-双盲区">03 · 拆解首字与字间：TTFT 与 ITL 双盲区</h3>
+<p>顺着大模型流式推理电路拆开两阶段物理瓶颈：</p>
+<ol>
+<li><strong>预填充阶段（Prefill）决定首字延迟 <code translate="no" class="notranslate">TTFT</code></strong>：当长提示词集中涌入排队并抢占 <code translate="no" class="notranslate">KV Cache</code> 显存块时，首个输出 Token 被死死堵在队列中，<code translate="no" class="notranslate">TTFT</code> 瞬间飙高；</li>
+<li><strong>逐词解码阶段（Decode）决定字间延迟 <code translate="no" class="notranslate">ITL</code></strong>：在连续批处理（Continuous Batching）运行半途，一旦调度器插入新到达的大提示词请求抢占计算单元（参见 Agrawal et al., OSDI 2024 <em>Sarathi-Serve</em> 对 Generation Stall 的定义），正在吐字的流就会遭遇数百毫秒停顿，<code translate="no" class="notranslate">ITL P99</code> 当场跳针。只统计总耗时或均字速度 <code translate="no" class="notranslate">TPOT</code>，这两处尖峰会被算术平均抹得一干二净。</li>
+</ol>
+<h3 id="04--核心铁证总吞吐虚高与-goodput-拐点">04 · 核心铁证：总吞吐虚高与 Goodput 拐点</h3>
+<p>双舱数学示波曲线呈上核心铁证：</p>
+<ul>
+<li><strong>上舱（累计 Token 到达阶梯）</strong>：绿线沿斜率稳步爬满 <code translate="no" class="notranslate">64</code> 级台阶；红线先横躺 <code translate="no" class="notranslate">2.1s</code> 死寂平台，爬升中途又出现 <code translate="no" class="notranslate">620ms</code> 断奏平台，最后陡峭冲刺落回同一终点 <code translate="no" class="notranslate">(3.2s, 64 tok)</code>；</li>
+<li><strong>下舱（并发批量 <code translate="no" class="notranslate">B</code> 与吞吐背离曲线）</strong>：将并发批大小推至 <code translate="no" class="notranslate">B=64</code> 时，原始总吞吐 <code translate="no" class="notranslate">Token/s</code> 仍在一路狂飙；若引入 <strong>Goodput（有效吞吐）</strong>——即每秒同时满足 <code translate="no" class="notranslate">TTFT &#x3C;= 800ms</code> 与 <code translate="no" class="notranslate">ITL P99 &#x3C;= 120ms</code> 双重 SLO 的有效服务容量（Zhong et al., OSDI 2024 <em>DistServe</em>），曲线在 <code translate="no" class="notranslate">B=16</code> 达到峰值拐点后迅速崩塌，至 <code translate="no" class="notranslate">B=64</code> 断崖归零。</li>
+</ul>
+<h3 id="05--压测日志大批量排队拖垮流式节拍">05 · 压测日志：大批量排队拖垮流式节拍</h3>
+<p>当庭调取终端压测复盘脚本 <code translate="no" class="notranslate">replay_batch_stall.py --batch 64</code>：为了把 GPU 算力利用率与总 <code translate="no" class="notranslate">Token/s</code> 报表刷漂亮，压测强凑 <code translate="no" class="notranslate">64</code> 并发大批量，导致新请求仅排队等待就吃掉 <code translate="no" class="notranslate">1.92s</code>，句中解码频繁被新批次预填充打断。脱离延迟红线空谈总吞吐，算力报表越美，线上流式越卡。</p>
+<h3 id="06--并发风暴卡顿流如何触发用户秒退">06 · 并发风暴：卡顿流如何触发用户秒退</h3>
+<p>客户端会话轨迹场还原了前端到后端的恶性正反馈：中首字延迟一旦超过 <code translate="no" class="notranslate">1.5s</code>，页面跳出率立刻翻倍；急性子用户连续点击三次刷新重试，若前端与网关未及时透传取消信号释放显存，前两次请求就会变成后台白跑的“幽灵并发”，把排队雪球滚得更大。网关日志还在记 <code translate="no" class="notranslate">HTTP 200 OK</code>，前台活跃留存已在沉默中清零。</p>
+<h3 id="07--终审量表流式体验四维上线门禁">07 · 终审量表：流式体验四维上线门禁</h3>
+<p>本庭终审宣判：废除单一端到端总耗时 SLA，所有流式推理服务上线前必须通过四维联合门禁：</p>
+<ol>
+<li><strong>一锁首字响应 <code translate="no" class="notranslate">TTFT P95 &#x3C;= 800ms</code></strong>：点击即给视觉反馈，杜绝开场白屏焦虑；</li>
+<li><strong>二锁字间节拍 <code translate="no" class="notranslate">ITL P99 &#x3C;= 120ms</code></strong>：严控解码中途抢占停顿，保证阅读不断句；</li>
+<li><strong>三核均字配速 <code translate="no" class="notranslate">TPOT &#x3C;= 45ms</code></strong>：确保整体吐字速率稳定快于人眼默读配速；</li>
+<li><strong>四认有效吞吐 <code translate="no" class="notranslate">Goodput</code></strong>：压测核定单卡并发上限时，只统计四维同时过线的有效请求吞吐。</li>
+</ol>
+<p><strong>诚实工程边界</strong>：上述 <code translate="no" class="notranslate">800ms / 120ms / 45ms</code> 为通用文本对话参考红线，落地时必须按交互模态校准——实时语音数字人通常要求 <code translate="no" class="notranslate">TTFT &#x3C;= 300ms</code>；而开启长思维链（Reasoning / CoT）或跨多源工具调用的 Agent 场景，需拆分监控“首状态/首思考字符延迟”与“正文首字延迟”。此外压测流量必须回放真实生产长短分布的输入提示词，不可用均匀短句代替。</p>
+<h3 id="08--庭审收口">08 · 庭审收口</h3>
+<p>庭审结案铁律：<strong><code translate="no" class="notranslate">200 OK</code> 只判连通，流式节拍才判留存</strong>。今天即可落地的动作是修改压测客户端，记录每个 chunk 的到达时间戳，用 <code translate="no" class="notranslate">Goodput</code> 替换原始总吞吐作为扩容与发版依据。下一篇专栏文章 继续开庭：改了提示词又换了贵四倍的新模型，评测涨的 <code translate="no" class="notranslate">5</code> 分到底算谁的？</p>
+<h2 id="三关键数据与边界备忘">三、关键数据与边界备忘</h2>
+<table>
+<thead>
+<tr>
+<th align="left">维度 / 指标</th>
+<th align="left">数值 / 判定阈值</th>
+<th align="left">数据性质与适用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">端到端总耗时 vs 秒退率</td>
+<td align="left">平均 <code translate="no" class="notranslate">3.2s</code>（<code translate="no" class="notranslate">&#x3C;= 3.5s</code> SLA）对比 <code translate="no" class="notranslate">31%</code> 中途关页</td>
+<td align="left">证明端到端均值无法反映流式输出在时间轴上的分布畸变</td>
+</tr>
+<tr>
+<td align="left">首字延迟 <code translate="no" class="notranslate">TTFT</code></td>
+<td align="left">对照流 <code translate="no" class="notranslate">280ms</code> vs 失格流 <code translate="no" class="notranslate">2.3s</code>；门禁 <code translate="no" class="notranslate">P95 &#x3C;= 800ms</code></td>
+<td align="left">文本对话常取 <code translate="no" class="notranslate">P95 &#x3C;= 800ms</code>，实时语音需收紧至 <code translate="no" class="notranslate">300ms</code> 内，超 <code translate="no" class="notranslate">1.5s</code> 跳出率陡增</td>
+</tr>
+<tr>
+<td align="left">字间延迟 <code translate="no" class="notranslate">ITL</code></td>
+<td align="left">对照流 <code translate="no" class="notranslate">35ms</code> vs 失格流 <code translate="no" class="notranslate">680ms</code>；门禁 <code translate="no" class="notranslate">P99 &#x3C;= 120ms</code></td>
+<td align="left">必须看 <code translate="no" class="notranslate">P99</code> 尾部而非均值，专门捕获 Continuous Batching 下的 Prefill 抢占卡顿</td>
+</tr>
+<tr>
+<td align="left">均字耗时 <code translate="no" class="notranslate">TPOT</code></td>
+<td align="left"><code translate="no" class="notranslate">(Total - TTFT) / (N_out - 1)</code>，参考门禁 <code translate="no" class="notranslate">&#x3C;= 45ms</code></td>
+<td align="left">工程标准定义（约合 <code translate="no" class="notranslate">>= 22 tok/s</code>）；需与 <code translate="no" class="notranslate">ITL P99</code> 配合使用，单看 <code translate="no" class="notranslate">TPOT</code> 仍会漏检单次长卡壳</td>
+</tr>
+<tr>
+<td align="left">并发批量与 <code translate="no" class="notranslate">Goodput</code> 拐点</td>
+<td align="left"><code translate="no" class="notranslate">B=16</code> 有效吞吐见顶，<code translate="no" class="notranslate">B=64</code> 排队 <code translate="no" class="notranslate">1.92s</code> 致 <code translate="no" class="notranslate">Goodput=0</code></td>
+<td align="left">拐点位置取决于 GPU 显存带宽、Chunked Prefill 配置及真实输入输出长度分布</td>
+</tr>
+<tr>
+<td align="left">幽灵并发放大机制</td>
+<td align="left">首字卡顿触发用户连刷 <code translate="no" class="notranslate">3</code> 次，未取消连接占满 <code translate="no" class="notranslate">KV</code> 缓存</td>
+<td align="left">典型线上故障机制；需在网关与推理引擎间打通客户端断连请求中止（Abort on Disconnect）</td>
+</tr>
+<tr>
+<td align="left">学术与压测方法论来源</td>
+<td align="left">OSDI 2024 <em>Sarathi-Serve</em> &#x26; <em>DistServe</em> / vLLM Benchmark</td>
+<td align="left">权威系统顶会与开源推理引擎规范；确立 SLO 约束下的 <code translate="no" class="notranslate">Goodput</code> 替代原始 <code translate="no" class="notranslate">Token/s</code></td>
+</tr>
+</tbody>
+</table> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/silent-drift-online-eval-monitoring/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">模型没换代码没改，为什么线上效果悄悄变差了？</div> </a> <a href="/posts/orthogonal-ab-attribution-for-llm/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">改了提示词又换了模型，涨的 5 分到底算谁的？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一核心痛点与结论速览" data-toc-slug="一核心痛点与结论速览">一、核心痛点与结论速览</a> </li><li class="toc-item depth-2"> <a href="#二关键机制与推演拆解" data-toc-slug="二关键机制与推演拆解">二、关键机制与推演拆解</a> </li><li class="toc-item depth-3"> <a href="#01--开庭抗辩总耗时达标用户为何关页" data-toc-slug="01--开庭抗辩总耗时达标用户为何关页">01 · 开庭抗辩：总耗时达标用户为何关页</a> </li><li class="toc-item depth-3"> <a href="#02--当庭回放同是三秒半体感天差地别" data-toc-slug="02--当庭回放同是三秒半体感天差地别">02 · 当庭回放：同是三秒半体感天差地别</a> </li><li class="toc-item depth-3"> <a href="#03--拆解首字与字间ttft-与-itl-双盲区" data-toc-slug="03--拆解首字与字间ttft-与-itl-双盲区">03 · 拆解首字与字间：TTFT 与 ITL 双盲区</a> </li><li class="toc-item depth-3"> <a href="#04--核心铁证总吞吐虚高与-goodput-拐点" data-toc-slug="04--核心铁证总吞吐虚高与-goodput-拐点">04 · 核心铁证：总吞吐虚高与 Goodput 拐点</a> </li><li class="toc-item depth-3"> <a href="#05--压测日志大批量排队拖垮流式节拍" data-toc-slug="05--压测日志大批量排队拖垮流式节拍">05 · 压测日志：大批量排队拖垮流式节拍</a> </li><li class="toc-item depth-3"> <a href="#06--并发风暴卡顿流如何触发用户秒退" data-toc-slug="06--并发风暴卡顿流如何触发用户秒退">06 · 并发风暴：卡顿流如何触发用户秒退</a> </li><li class="toc-item depth-3"> <a href="#07--终审量表流式体验四维上线门禁" data-toc-slug="07--终审量表流式体验四维上线门禁">07 · 终审量表：流式体验四维上线门禁</a> </li><li class="toc-item depth-3"> <a href="#08--庭审收口" data-toc-slug="08--庭审收口">08 · 庭审收口</a> </li><li class="toc-item depth-2"> <a href="#三关键数据与边界备忘" data-toc-slug="三关键数据与边界备忘">三、关键数据与边界备忘</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>
