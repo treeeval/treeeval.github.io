@@ -1,0 +1,431 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>离线跑分涨了，上线还是被叫停：如何紧贴业务建设 Agent 评测体系 · TreeEval</title><meta name="description" content="从五行三列矩阵、双证据链物理隔离、四态评估凭证与 8 类失效模式出发，拆解如何紧贴真实业务从 0 到 1 建设可审计的 Agent 评测体系。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/agent-eval-system-guide/#article","url":"https://treeeval.github.io/posts/agent-eval-system-guide/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/agent-eval-system-guide/"},"headline":"离线跑分涨了，上线还是被叫停：如何紧贴业务建设 Agent 评测体系","description":"从五行三列矩阵、双证据链物理隔离、四态评估凭证与 8 类失效模式出发，拆解如何紧贴真实业务从 0 到 1 建设可审计的 Agent 评测体系。","datePublished":"2026-08-16","dateModified":"2026-11-30","inLanguage":"zh-CN","keywords":["Agent评测","质量架构","评测契约"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>离线跑分涨了，上线还是被叫停：如何紧贴业务建设 Agent 评测体系</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-08-16</span>  <span>·</span> <span>更新于 2026-11-30</span>  <span>·</span> <span>约 7 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Agent评测</span><span class="tag-chip">#质量架构</span><span class="tag-chip">#评测契约</span> </div> </header> <div class="prose" id="article-prose"> <p>智能体从 Demo 走向真实交付后，模型、Prompt、工具链和知识库几乎每周都在变。很多团队很快会撞上一堵墙：离线评测分数看起来涨了一截，上线后用户却依然在抱怨答非所问、误改目标文档、调用越权或耗时飙升；反过来，也有团队花几个月搭了评测平台、写了上百条规则和 LLM-as-a-Judge，到真正拍板“这版能不能放量”时，还是只能靠主观体感。</p>
+<p>根因只有一个：<strong>把评测当成了“算平均分”，而不是给发布决策提供可审计的证据。</strong></p>
+<p>这篇文章不谈公开榜单，只讲一线落地时真正卡住团队的四件事：全局怎么分层、双证据链怎么隔离、标准与失效模式怎么落地、以及如何从 0 到 1 长出体系而不先造大平台。</p>
+<h2 id="一先定全局坐标一张五行三列矩阵">一、先定全局坐标：一张“五行三列”矩阵</h2>
+<p>脱离业务谈通用评测没有意义。内容生成关注事实与写入后可编辑性；金融合规对幻觉与越权零容忍；客服看意图、槽位与防误操作；数据分析看取数口径与脚本副作用；研发助手看改动范围与单测通过率。</p>
+<p>无论哪种场景，一套能支撑决策的评测体系，本质上都由 <strong>5 个纵向要素 × 3 个运行阶段</strong> 构成：</p>
+<p><img alt="五行三列评测保障体系矩阵" loading="lazy" decoding="async" fetchpriority="auto" width="2970" height="1584" src="/_astro/matrix.BBiwNpXh_9uWst.webp" ></p>
+<p>这张矩阵只解决两个工程问题：</p>
+<ul>
+<li><strong>纵向五层补齐，才能从“能跑分”走到“能决策”</strong>：标准定义什么是好和红线，策略决定资源怎么分配，活动是具体动作，工具承接高频重复，流程把动作嵌进研发节奏。</li>
+<li><strong>横向三列贯通，才能避免“线下绿灯、线上事故”</strong>：线下解决方案可比性，预发/发布守住准入红线与容量边界，线上承接真实分布并把逃逸问题回流。</li>
+</ul>
+<h2 id="二最容易踩爆的架构红线双证据链绝不能共用分母">二、最容易踩爆的架构红线：双证据链绝不能共用分母</h2>
+<p>工程实践里最隐蔽的坑，是把“线下评测结果”和“线上业务结果”混在一起算总通过率。</p>
+<p>线下实验基于冻结数据集和受控初始条件，核心价值是<strong>可比性与可复现性</strong>；线上观测面对真实长尾流量、并发与外部依赖抖动，核心价值是<strong>真实有效性</strong>。两者必须受控关联，但架构上必须强隔离：</p>
+<p><img alt="双证据链物理隔离与受控回流架构" loading="lazy" decoding="async" fetchpriority="auto" width="2970" height="1672" src="/_astro/evidence-chains.DfYJR5ov_ZQ6byR.webp" ></p>
+<p>守住三条硬约束，就能避开绝大多数“指标失真”：</p>
+<ol>
+<li><strong>禁止共用分母</strong>：离线通过率高，绝不等于线上业务成功率高；两套分母必须分开统计、分开呈现。</li>
+<li><strong>禁止互相改写</strong>：线上没观测到的样本不能记成离线失败，离线跑通也不能直接覆盖线上负反馈。</li>
+<li><strong>只保留唯一合法回流通道</strong>：线上逃逸的真实 Bad Case，必须经过<strong>脱敏、归因定标、补齐初始条件快照</strong>，才能沉淀为线下的新回归样本或发布红线。</li>
+</ol>
+<h2 id="三把写得好不好变成可执行门禁契约四态凭证与问题地图">三、把“写得好不好”变成可执行门禁：契约、四态凭证与问题地图</h2>
+<p>以常见场景 <strong>“文档助手：生成结构化方案并写入指定目标文档”</strong> 为例。如果团队只讨论“方案写得好不好”，评审一定会陷入主观扯皮。工程上必须先拆成三件硬事：</p>
+<h3 id="1-先签任务契约再谈打分">1. 先签任务契约，再谈打分</h3>
+<p>任务契约把口头需求变成可仲裁的边界，核心只盯三点：</p>
+<ul>
+<li><strong>目标与允许范围</strong>：输入是什么、允许写入哪个目标文档、结构化输出要满足什么硬约束；</li>
+<li><strong>禁止副作用红线</strong>：严禁覆盖未授权文档、严禁半成品脏写入、严禁越权调用工具；</li>
+<li><strong>初始条件快照</strong>：<strong>只说“跑了同一份数据集”并不代表实验条件相同</strong>。目标文档内容、账号权限、知识库版本或工具返回变了，结果就不可比；数据集、单条样本和初始条件快照必须解耦冻结。</li>
+</ul>
+<h3 id="2-评估凭证必须显式保留四态不能强行折算">2. 评估凭证必须显式保留四态，不能强行折算</h3>
+<p>很多评测脚本只吐一个 <code translate="no" class="notranslate">Pass / Fail</code> 或 <code translate="no" class="notranslate">85 分</code>，一旦团队对结论有争议，既查不到执行轨迹，也分不清“真失败”还是“漏观测”。一份可审计的评估凭证必须同时留存<strong>不可变版本快照（Release / Prompt / Tool Schema SHA）、执行轨迹与状态变更、判定规则版本</strong>，并强制把结论分成四种状态：</p>
+<table>
+<thead>
+<tr>
+<th align="left">状态</th>
+<th align="left">工程含义</th>
+<th align="left">为什么不能混算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><code translate="no" class="notranslate">PASS</code></td>
+<td align="left">观测完整，满足目标且零红线违约</td>
+<td align="left">唯一可计入通过的证据</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">FAIL</code></td>
+<td align="left">触发越权、误覆盖、空输出或明确未达标</td>
+<td align="left">必须定位到具体步骤与失败归因</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">UNSCORABLE</code></td>
+<td align="left">轨迹残缺、裁判异常或证据不足以裁决</td>
+<td align="left">强行当 0 分会拉低真实质量，当通过会掩盖风险</td>
+</tr>
+<tr>
+<td align="left"><code translate="no" class="notranslate">UNOBSERVED</code></td>
+<td align="left">写入结果或用户真实采纳尚未观测到</td>
+<td align="left">用户没点“踩”不等于满意，不能当成没有返工</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-用-8-类失效模式定位根因前移布置防线">3. 用 8 类失效模式定位根因，前移布置防线</h3>
+<p>不要再用“模型效果不好”笼统归因。把智能体全链路故障拆成 8 类失效模式，才能把防线前移到问题被引入的环节，而不是把所有压力堆到上线前：</p>
+<p><img alt="8 类智能体失效模式 × 防线落点地图" loading="lazy" decoding="async" fetchpriority="auto" width="2970" height="1496" src="/_astro/problem-map.DRUBqbPT_Z4a8L0.webp" ></p>
+<h2 id="四拒绝先造大平台三步落地路径与三阶验收尺">四、拒绝先造大平台：三步落地路径与三阶验收尺</h2>
+<p>很多团队做评测失败，是因为一开始就按“大而全平台”立项，结果标准还没稳定，平台已经成了没人维护的工程负债。真正可持续的推进方式和验收顺序，一张图就能说清：</p>
+<p><img alt="从 0 到 1 工程落地路径与三阶验收尺" loading="lazy" decoding="async" fetchpriority="auto" width="2970" height="1584" src="/_astro/build-roadmap.97CoCA-K_Z1b0oxr.webp" ></p>
+<p>落地时盯紧三条反直觉的工程铁律：</p>
+<ul>
+<li><strong>先保障可信性，再追求执行效率</strong>：如果不可变版本没绑定、初始条件没隔离、轨迹留痕不完整，跑得越快只会越快产出误导决策的噪声。只有当手工构造快照、跨版本比对、拼接多处日志、回流线上样本这几类重复工作真正开始拖慢团队时，才值得抽象工具。</li>
+<li><strong>评测策略是三维取舍，不是全量硬跑</strong>：资源永远有限，只能在<strong>业务风险、结论可信性、评测效率</strong>之间做动态平衡。日常小改动只跑轻量红线冒烟；底层模型或核心编排大改再跑全量分层集，且对照实验每次只变一个核心变量；线上先用规则全量扫超时、报错、越权和空响应，把人工复核集中在高风险与边界模糊样本上。</li>
+<li><strong>验收顺序绝不能倒置</strong>：评价一套体系，第一阶先看重大高危副作用有没有减少、放量决策有没有更有底气；第二阶看 8 类失效模式有没有防线和回流闭环；第三阶最后才看工具平台好不好用。前两阶没有改善，平台页面再炫也只是负债。</li>
+</ul>
+<h2 id="五避开-6-个最贵的坑">五、避开 6 个最贵的坑</h2>
+<ol>
+<li><strong>把离线均分当业务结果</strong>：总分涨了但高危写入退化，上线照样挨骂。</li>
+<li><strong>把单次跑通当对照实验</strong>：没基线、没锁不可变版本、多变量混改，结果无法归因。</li>
+<li><strong>把数据集版本当条件一致</strong>：忽略目标文档、知识库和权限快照漂移，跑出伪对比。</li>
+<li><strong>把评估器通过当凭证完整</strong>：只有分数没有轨迹与规则版本，出事根本无法复核。</li>
+<li><strong>把没负向反馈当没返工</strong>：未观测到的业务结果必须显式留作 <code translate="no" class="notranslate">UNOBSERVED</code>。</li>
+<li><strong>先建大平台再找业务问题</strong>：契约和核心故障都没摸清，平台大概率沦为空壳。</li>
+</ol>
+<h2 id="配套最小参考-demo">配套最小参考 Demo</h2>
+<p>本文不涉及任何真实线上收益数据，配套仓库提供了一个只依赖 Python 3.11+ 标准库的最小可运行参考骨架，把文中最容易写歪的三项工程约束落成了代码与单测：<strong>7 字段任务契约、4 态评估凭证、以及代码级禁止共用分母的双证据链隔离</strong>。</p>
+<p>具体类结构、字段定义与接口设计见仓库内 <code translate="no" class="notranslate">demo/README.md</code>，本地 3 分钟即可验证：</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="bash" translate="no"><code><span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">cd</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> 01-agent-eval-framework/demo</span></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">python3</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -m</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> pytest</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> -q</span></span></code></pre>
+<p>仓库地址：<a href="https://github.com/treeeval/agent-eval-engineering-kit/tree/main/01-agent-eval-framework/demo">https://github.com/treeeval/agent-eval-engineering-kit/tree/main/01-agent-eval-framework/demo</a></p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/production-eval-flywheel-architecture/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">从“测完就忘”到“越用越准”：线上评测飞轮怎么转？</div> </a> <a href="/posts/ui-agent-false-pass-benchmark/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">为什么不能信 AI 执行器的绿勾？UI 自动化三方案回放对照评测与假通过抓虫实验</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一先定全局坐标一张五行三列矩阵" data-toc-slug="一先定全局坐标一张五行三列矩阵">一、先定全局坐标：一张“五行三列”矩阵</a> </li><li class="toc-item depth-2"> <a href="#二最容易踩爆的架构红线双证据链绝不能共用分母" data-toc-slug="二最容易踩爆的架构红线双证据链绝不能共用分母">二、最容易踩爆的架构红线：双证据链绝不能共用分母</a> </li><li class="toc-item depth-2"> <a href="#三把写得好不好变成可执行门禁契约四态凭证与问题地图" data-toc-slug="三把写得好不好变成可执行门禁契约四态凭证与问题地图">三、把“写得好不好”变成可执行门禁：契约、四态凭证与问题地图</a> </li><li class="toc-item depth-3"> <a href="#1-先签任务契约再谈打分" data-toc-slug="1-先签任务契约再谈打分">1. 先签任务契约，再谈打分</a> </li><li class="toc-item depth-3"> <a href="#2-评估凭证必须显式保留四态不能强行折算" data-toc-slug="2-评估凭证必须显式保留四态不能强行折算">2. 评估凭证必须显式保留四态，不能强行折算</a> </li><li class="toc-item depth-3"> <a href="#3-用-8-类失效模式定位根因前移布置防线" data-toc-slug="3-用-8-类失效模式定位根因前移布置防线">3. 用 8 类失效模式定位根因，前移布置防线</a> </li><li class="toc-item depth-2"> <a href="#四拒绝先造大平台三步落地路径与三阶验收尺" data-toc-slug="四拒绝先造大平台三步落地路径与三阶验收尺">四、拒绝先造大平台：三步落地路径与三阶验收尺</a> </li><li class="toc-item depth-2"> <a href="#五避开-6-个最贵的坑" data-toc-slug="五避开-6-个最贵的坑">五、避开 6 个最贵的坑</a> </li><li class="toc-item depth-2"> <a href="#配套最小参考-demo" data-toc-slug="配套最小参考-demo">配套最小参考 Demo</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

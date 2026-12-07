@@ -1,0 +1,544 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AI Agent 压测实战（三）：流式指标重构——精确采集防空首帧 TTFT、ITL、TPOT 与上下文膨胀系数 · TreeEval</title><meta name="description" content="建立覆盖推理流式层与编排工具层的立体性能指标体系，手写防心跳与空握手帧欺骗、剥离思考帧、带单字除零保护与断流校验的零依赖异步 SSE 采集器。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/agent-loadtest-03-streaming-metrics-ttft-itl-tpot/#article","url":"https://treeeval.github.io/posts/agent-loadtest-03-streaming-metrics-ttft-itl-tpot/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/agent-loadtest-03-streaming-metrics-ttft-itl-tpot/"},"headline":"AI Agent 压测实战（三）：流式指标重构——精确采集防空首帧 TTFT、ITL、TPOT 与上下文膨胀系数","description":"建立覆盖推理流式层与编排工具层的立体性能指标体系，手写防心跳与空握手帧欺骗、剥离思考帧、带单字除零保护与断流校验的零依赖异步 SSE 采集器。","datePublished":"2026-12-07","dateModified":"2026-12-07","inLanguage":"zh-CN","keywords":["AI压测","性能测试","质量架构"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>AI Agent 压测实战（三）：流式指标重构——精确采集防空首帧 TTFT、ITL、TPOT 与上下文膨胀系数</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-12-07</span>  <span>·</span> <span>约 20 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#AI压测</span><span class="tag-chip">#性能测试</span><span class="tag-chip">#质量架构</span> </div> </header> <div class="prose" id="article-prose"> <p>前阵子拉着压测脚本帮人复盘一份优化战报，上面用加粗红字写着：“调优后，Agent 首字延迟 TTFT 已经压到了 <code translate="no" class="notranslate">12ms</code>。”</p>
+<p>我第一反应就是把椅子拖过去看源码——连公网来回一趟 TCP 握手都不止 12 毫秒，大模型怎么可能比光速还快？打开抓包和脚本一看，果然翻车在自己写的打点逻辑里：网关刚吐回 <code translate="no" class="notranslate">HTTP 200</code> 响应头，紧接着推了一行 SSE 心跳注释 <code translate="no" class="notranslate">: keep-alive</code>，或者吐了一个正文为空的握手帧 <code translate="no" class="notranslate">{"role": "assistant", "content": ""}</code>，脚本顺手就把那一刻掐表算成了首字到达时间。用户明明盯着白屏干等了一秒多，压测报告里却写着神速 <code translate="no" class="notranslate">12ms</code>。</p>
+<p>另一头，就算总耗时测得一毫秒不差，单看端到端耗时照样能把你骗进沟里。线上埋点里抓过两条账面完全一样的流式回复：总耗时都是 <code translate="no" class="notranslate">3.2 秒</code>，输出字数都是 <code translate="no" class="notranslate">64 tokens</code>。可用户行为撕裂得像两个产品——一条在点击后 <code translate="no" class="notranslate">280ms</code> 就蹦出第一个字，后面踩着约 <code translate="no" class="notranslate">35ms/token</code> 的节拍匀速吐完，读起来很顺滑；另一条先让页面白屏死寂了整整 <code translate="no" class="notranslate">2.3 秒</code>，好不容易开始吐字，半句话又突然冻住 <code translate="no" class="notranslate">680ms</code>，最后靠末尾突击刷屏硬凑出 <code translate="no" class="notranslate">3.2 秒</code> 的总时长，结果三成用户在字还没吐完时就直接关页走了。</p>
+<p>当然，并不是调一次大模型就非得上逐 Token 毫秒级打点。如果你跑的是<strong>纯后台异步批处理</strong>——比如凌晨定时摘要一万份合同、离线工单聚类或者夜间代码扫描——屏幕前面压根没坐着等回复的人，首字是 <code translate="no" class="notranslate">500ms</code> 还是 <code translate="no" class="notranslate">3 秒</code> 毫无业务差别，盯住端到端耗时 <code translate="no" class="notranslate">E2E</code>、总吞吐和成本账单完全够用。但只要系统面向实时交互用户（客服、语音、知识库助手、编程副驾驶），或者背后拖着多步工具调用与编排状态机，就必须把推理流式节拍、编排层工具占比和上下文膨胀全拆干净。不拆开打点，线上用户一喊“卡”，研发、算法、运维四个人拉会查半天都分不清到底是 Nginx 攒包缓冲、工具慢 SQL 还是推理排队；更现实的是，从第 04 讲开始，所有的 <code translate="no" class="notranslate">Goodput</code> 准入和容量规划都吃这份打点输入，源头差之毫厘，后面全盘失真。</p>
+<h2 id="切开一条-sse-时间轴防白屏抓毛刺防幽灵并发">切开一条 SSE 时间轴：防白屏、抓毛刺、防“幽灵并发”</h2>
+<p>想告别单一 <code translate="no" class="notranslate">QPS + RT</code> 的盲人摸象，得先沿着真实时间轴把一次多步流式请求剖成两块：底层推理吐字节拍，以及上层编排与工具开销。</p>
+<p><img alt="SSE 流式防空首帧时间轴与 Agent 三层立体性能指标体系" loading="lazy" decoding="async" fetchpriority="auto" width="1840" height="1102" src="/_astro/ch03-sse-timeline-and-three-layer-metrics.BSnXaeYJ_qpqHA.webp" ></p>
+<p>先盯紧底层推理流式四项硬指标（口径对齐 vLLM Metrics 规范与 NVIDIA GenAI-Perf / AIPerf）：</p>
+<ul>
+<li><strong><code translate="no" class="notranslate">TTFT</code>（真实首字延迟）</strong>：从客户端发出请求，到收到<strong>第一个包含非空实质文本（<code translate="no" class="notranslate">delta.content != ""</code>）的 Chunk</strong> 的耗时，打包反映了网关转发、队列排队和 Prefill 计算的总等待。<strong>硬规矩只有一条：HTTP 响应头、<code translate="no" class="notranslate">: keep-alive</code> 心跳注释、纯 <code translate="no" class="notranslate">role</code> 空握手帧一律跳过不计。</strong> 顺手再补一刀基础设施排查——如果服务端日志显示 <code translate="no" class="notranslate">server_ttft</code> 才 <code translate="no" class="notranslate">200ms</code>，客户端却白屏两秒才刷出一大坨字，别急着怪模型，先去查 Nginx 或 API 网关有没有老老实实配好 <code translate="no" class="notranslate">proxy_buffering off</code>、<code translate="no" class="notranslate">X-Accel-Buffering: no</code> 并关掉流式 Gzip 压缩。代理层默认攒够 4KB 缓冲才转发，最擅长平白无故替你制造假白屏。</li>
+<li><strong><code translate="no" class="notranslate">ITL</code>（相邻 Token 间隔）与 <code translate="no" class="notranslate">P95 / P99</code></strong>：连续两个实质内容 Chunk 到达的时间差。看均值毫无意义，唯有死盯 <strong><code translate="no" class="notranslate">ITL P95 / P99</code></strong>，才能把 Continuous Batching 下新进长 Prompt 抢占算力（Generation Stall）或 KV Cache 换出制造的 <code translate="no" class="notranslate">500ms+</code> 句中死机揪出来。</li>
+<li><strong><code translate="no" class="notranslate">TPOT</code>（单字平均生成耗时）</strong>：标准公式是 <code translate="no" class="notranslate">TPOT = (Last_Token_TS - First_Token_TS) / (N_out - 1)</code>，用来衡量 Decode 阶段的整体吐字配速。人眼默读中文的舒适速度大约 <code translate="no" class="notranslate">15–22 tokens/s</code>，换算下来 <code translate="no" class="notranslate">TPOT</code> 最好压在 <code translate="no" class="notranslate">45–60ms</code> 以内。这里藏着两个极易翻车的暗坑：第一，<strong>单看 <code translate="no" class="notranslate">TPOT</code> 会漏掉句中死机</strong>——拿 64 字回答算笔账，哪怕 62 个字间距都是丝滑的 <code translate="no" class="notranslate">30ms</code>，唯独第 25 个字被长 Prefill 抢占卡死了 <code translate="no" class="notranslate">680ms</code>，算出的 <code translate="no" class="notranslate">TPOT</code> 也不过 <code translate="no" class="notranslate">(62 × 30 + 680) / 63 = 40.3ms</code>，账面依然“达标”，用户的眼睛却实打实盯着死机屏幕发了半秒呆，所以 <strong><code translate="no" class="notranslate">ITL P99</code> 和 <code translate="no" class="notranslate">TPOT</code> 必须捆在一起验收</strong>；第二，<strong>当模型只吐出 1 个 Token（<code translate="no" class="notranslate">N_out &#x3C;= 1</code>）时，分母 <code translate="no" class="notranslate">N_out - 1 = 0</code></strong>，采集器必须写死除零保护并诚实返回 <code translate="no" class="notranslate">None</code>，既不能直接抛异常把压测进程干崩，更不准偷懒填个 <code translate="no" class="notranslate">0ms</code> 拉低均值。</li>
+<li><strong><code translate="no" class="notranslate">E2E Latency</code>（端到端完整耗时）</strong>：从请求发起到完整收齐 <code translate="no" class="notranslate">finish_reason == "stop"</code> 且收到 <code translate="no" class="notranslate">data: [DONE]</code> 的总时间。只要连接半途断掉缺了 <code translate="no" class="notranslate">[DONE]</code>，或者 <code translate="no" class="notranslate">finish_reason</code> 不是 <code translate="no" class="notranslate">"stop"</code>，这条样本就属于未完赛失败，<strong>严禁混进成功延迟分布里粉饰分位数</strong>。</li>
+</ul>
+<p>把开头那两条同为 <code translate="no" class="notranslate">3.2 秒</code> 的流放进这套标尺里，总耗时的遮羞布一扯就掉：</p>
+<table>
+<thead>
+<tr>
+<th align="left">对比流</th>
+<th align="left">总耗时 <code translate="no" class="notranslate">E2E</code></th>
+<th align="left">输出字数</th>
+<th align="left">首字延迟 <code translate="no" class="notranslate">TTFT</code></th>
+<th align="left">句中最大卡顿 <code translate="no" class="notranslate">ITL</code></th>
+<th align="left">均字配速 <code translate="no" class="notranslate">TPOT</code></th>
+<th align="left">用户真实体感与行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>对照流（Stream B）</strong></td>
+<td align="left"><code translate="no" class="notranslate">3.2 s</code></td>
+<td align="left"><code translate="no" class="notranslate">64 tokens</code></td>
+<td align="left"><strong><code translate="no" class="notranslate">280 ms</code></strong></td>
+<td align="left"><strong><code translate="no" class="notranslate">35 ms</code></strong></td>
+<td align="left"><code translate="no" class="notranslate">46.3 ms/tok</code></td>
+<td align="left">秒出首字、匀速流畅，完读留存高</td>
+</tr>
+<tr>
+<td align="left"><strong>失格流（Stream A）</strong></td>
+<td align="left"><code translate="no" class="notranslate">3.2 s</code></td>
+<td align="left"><code translate="no" class="notranslate">64 tokens</code></td>
+<td align="left"><strong><code translate="no" class="notranslate">2,300 ms</code></strong></td>
+<td align="left"><strong><code translate="no" class="notranslate">680 ms</code></strong></td>
+<td align="left">末尾突击刷屏</td>
+<td align="left">先白屏焦虑再句中死机，三成用户中途关页</td>
+</tr>
+</tbody>
+</table>
+<p>更阴险的连锁反应还在线上后端发酵。一旦 <code translate="no" class="notranslate">TTFT</code> 拖过 <code translate="no" class="notranslate">1.5 秒</code>，焦躁的用户往往会在 3 秒内连续点两三次刷新重试。如果前端和 API 网关没有把<strong>断连中止信号（Abort on Disconnect）<strong>一路打通到底层推理引擎，前面那两次已经被用户关掉的请求并不会原地停机，而是继续在后台死死占着 GPU 的 KV Cache 显存槽位，闷头把几百个没人看的字全生成完。这就是线上极具破坏力的</strong>幽灵并发（Ghost Concurrency）</strong>：后台并发雪球越滚越大，网关日志里一片风平浪静的 <code translate="no" class="notranslate">HTTP 200 OK</code>，前台活跃留存却在沉默里掉到了谷底。</p>
+<h2 id="为什么模型-400ms-就吐字用户还是干等-12-秒">为什么模型 400ms 就吐字，用户还是干等 12 秒？</h2>
+<p>不少团队只拿压测工具直连底层推理引擎，测出模型 <code translate="no" class="notranslate">TTFT</code> 才 <code translate="no" class="notranslate">400ms</code> 就欢天喜地签字过关，结果一接进完整业务链路，用户照样要干等 <code translate="no" class="notranslate">12 秒</code>——大头全耗在了多步编排状态机和外部工具里。只要涉及多步 Agent，报表里必须把下面五个编排层指标一起拉出来对账：</p>
+<table>
+<thead>
+<tr>
+<th align="left">指标名称</th>
+<th align="left">精确计算口径</th>
+<th align="left">排障定性作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">TTFA</code>（首可见动作延迟）</strong></td>
+<td align="left">从提问到收到<strong>首个可见状态反馈</strong>（如 <code translate="no" class="notranslate">"正在检索订单..."</code>）或首个正文 Token 两者较早时刻</td>
+<td align="left">多步 Agent 前两轮内部规划对用户隐身，<code translate="no" class="notranslate">TTFA</code> 管交互安抚，必须与正文 <code translate="no" class="notranslate">TTFT</code> 拆开统计</td>
+</tr>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">Step Count</code>（平均 / P95 步数）</strong></td>
+<td align="left">单次任务触发的 LLM 推理轮次 + 工具调用总次数</td>
+<td align="left">高并发下工具偶发超时诱发模型反复重试时，步数激增会把总耗时和账单同时乘倍放大</td>
+</tr>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">Tool Latency Ratio</code></strong></td>
+<td align="left"><code translate="no" class="notranslate">所有外部工具 / RAG / MCP / 沙箱耗时总和 ÷ E2E 总耗时</code></td>
+<td align="left">划清责任田的核心标尺：一刀切开“模型慢”还是“工具/检索慢”</td>
+</tr>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">Context Bloat Ratio</code></strong></td>
+<td align="left"><code translate="no" class="notranslate">末轮推理 Input Tokens ÷ 首轮推理 Input Tokens</code></td>
+<td align="left">量化工具大 JSON 回填引发的上下文滚雪球倍数，通常跨过 <code translate="no" class="notranslate">3x–4x</code> 就得立刻治理</td>
+</tr>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">Loop / Timeout Rate</code></strong></td>
+<td align="left">撞上 <code translate="no" class="notranslate">max_steps</code> 上限或触发全局超时的请求占比</td>
+<td align="left">高并发隐性翻车探针，就算编排层塞了兜底话术也必须判失败</td>
+</tr>
+</tbody>
+</table>
+<p>这里甩一句一线压测最值钱的否决原则：<strong>工具耗时占比超过 <code translate="no" class="notranslate">60%</code> 的慢链路，谁提议加 GPU 卡就直接否掉——卡是冤枉的，去查你的慢 SQL、阻塞连接池和外部检索接口。</strong></p>
+<p>另外，这两年接入深度思考模型（Reasoning / CoT，流式 <code translate="no" class="notranslate">delta</code> 里会先推 <code translate="no" class="notranslate">reasoning_content</code> 思考过程，再推正式回答 <code translate="no" class="notranslate">content</code>）的团队越来越多，打点时极容易踩中一个新坑：<strong>绝对不能把思考帧首字和正文首字混为一谈。</strong> 如果脚本把首个 <code translate="no" class="notranslate">reasoning_content</code> 记成 <code translate="no" class="notranslate">TTFT</code>，报表数字会非常好看，可用户实际上要盯完 8 秒折叠着的“深度思考”才见到真正答案；反过来要是把思考帧彻底忽略，又看不出前端有没有及时开始安抚用户。唯一干净的做法是物理剥离：把 <code translate="no" class="notranslate">reasoning_content</code> 首个非空帧归进 <code translate="no" class="notranslate">TTFA</code>，把正式 <code translate="no" class="notranslate">content</code> 首个非空帧独立记作正文 <code translate="no" class="notranslate">TTFT</code>，同时分开累计思考字数和正文字数——不然到了算 FinOps 账单时，你连到底是思考太啰嗦还是正文太长烧穿了预算都说不清。</p>
+<p>指标立好之后，切忌把传统微服务那套“全接口一刀切 <code translate="no" class="notranslate">200ms</code>”的阈值硬套到 Agent 头上。立项和压测评审时，按交互模态对号入座设分级基线（落地后再用线上真实采样校准）：</p>
+<table>
+<thead>
+<tr>
+<th align="left">Agent 场景类型</th>
+<th align="left">典型链路特征</th>
+<th align="left"><code translate="no" class="notranslate">TTFA / TTFT</code> 参考红线</th>
+<th align="left"><code translate="no" class="notranslate">ITL (P95)</code> 参考红线</th>
+<th align="left"><code translate="no" class="notranslate">E2E (P95)</code> 参考区间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>实时语音 / 客服对话</strong></td>
+<td align="left">轻量检索 + 1–2 次工具调用，强即时交互</td>
+<td align="left">语音 <code translate="no" class="notranslate">&#x3C;= 300–500ms</code>；文本 <code translate="no" class="notranslate">&#x3C;= 800–1200ms</code></td>
+<td align="left"><code translate="no" class="notranslate">&#x3C;= 50ms</code> (<code translate="no" class="notranslate">>= 20 tok/s</code>)</td>
+<td align="left"><code translate="no" class="notranslate">3s – 8s</code></td>
+</tr>
+<tr>
+<td align="left"><strong>企业知识库 RAG</strong></td>
+<td align="left">查询改写 + 向量检索/Rerank + 长文综合</td>
+<td align="left">首可见 <code translate="no" class="notranslate">&#x3C;= 1.5s</code>；正文 <code translate="no" class="notranslate">TTFT &#x3C;= 2.5s</code></td>
+<td align="left"><code translate="no" class="notranslate">&#x3C;= 60ms</code> (<code translate="no" class="notranslate">>= 16 tok/s</code>)</td>
+<td align="left"><code translate="no" class="notranslate">8s – 18s</code></td>
+</tr>
+<tr>
+<td align="left"><strong>多步数据分析 / 审批</strong></td>
+<td align="left">多轮 SQL/API 工具调用 + 校验 + 表格汇总</td>
+<td align="left">进度流式 <code translate="no" class="notranslate">TTFA &#x3C;= 2.0s</code></td>
+<td align="left"><code translate="no" class="notranslate">&#x3C;= 80ms</code></td>
+<td align="left"><code translate="no" class="notranslate">15s – 45s</code></td>
+</tr>
+<tr>
+<td align="left"><strong>自主编程 / 深度研究</strong></td>
+<td align="left">10–40 步规划、沙箱执行、多源抓取</td>
+<td align="left">阶段状态推送 <code translate="no" class="notranslate">TTFA &#x3C;= 3.0s</code></td>
+<td align="left"><code translate="no" class="notranslate">&#x3C;= 100ms</code></td>
+<td align="left"><code translate="no" class="notranslate">60s – 300s</code>（异步）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="源码抓虫12ms-假神速是怎么写出来的生产采集器怎么写">源码抓虫：12ms 假神速是怎么写出来的，生产采集器怎么写？</h2>
+<p>回头看开头那份“TTFT 12ms”的假战报，罪魁祸首往往就藏在下面这六行看着人畜无害的代码里：</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 反模式：拿到首条非空 SSE 行就掐表，心跳注释和空握手帧瞬间造出 12ms 假神速</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> naive_ttft_ms</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(started_at_s: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, events: Iterable[TimedSSELine]) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">float</span><span style="color:#D73A49;--shiki-dark:#F97583"> |</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> ev </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> events:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> ev.line.strip():</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">            # ": keep-alive" 或 {"delta":{"role":"assistant","content":""}} 一来就返回，彻底掩盖真实 1150ms 白屏</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> round</span><span style="color:#24292E;--shiki-dark:#E1E4E8">((ev.timestamp_s </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> started_at_s) </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1000.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">2</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span></span></code></pre>
+<p>要修掉这个假打点，顺手把单字除零崩溃和断流漏判一锅端，其实不需要引入任何第三方大库。下面这套基于纯 Python 3.11+ 标准库、同时兼容同步与 <code translate="no" class="notranslate">asyncio</code> 异步流的累积器（完整源码见 <code translate="no" class="notranslate">code/ch03_sse_metrics_collector.py</code>，配套单测见 <code translate="no" class="notranslate">code/test_booklet_code.py</code>），把所有边界全焊死了：</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D"># 生产采集器核心：过滤心跳与空首帧 + 剥离 TTFA/TTFT + 单字除零保护 + [DONE] 闭环校验</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">class</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> _SSEAccumulator</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> feed</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(self, item: TimedSSELine) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">bool</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">        self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.last_event_s </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> max</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.last_event_s, item.timestamp_s)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        raw </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item.line.strip()</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#D73A49;--shiki-dark:#F97583"> not</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> raw </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> raw.startswith(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">":"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#D73A49;--shiki-dark:#F97583"> not</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> raw.startswith(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"data:"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">):</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> False</span><span style="color:#6A737D;--shiki-dark:#6A737D">  # 跳过空行与 ": keep-alive" 心跳注释</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        payload </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> raw[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">5</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:].strip()</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> payload </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "[DONE]"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">            self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.saw_done </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> True</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> True</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        event </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> json.loads(payload)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> event.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"type"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "status"</span><span style="color:#D73A49;--shiki-dark:#F97583"> and</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(event.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"message"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> ""</span><span style="color:#24292E;--shiki-dark:#E1E4E8">).strip():</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.first_visible_action_s </span><span style="color:#D73A49;--shiki-dark:#F97583">is</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">                self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.first_visible_action_s </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item.timestamp_s  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># 首可见进度事件记入 TTFA</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> False</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        choice </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (event.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"choices"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [{}])[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        content </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (choice.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"delta"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">or</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {}).get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"content"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> isinstance</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(content, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">and</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> content </span><span style="color:#D73A49;--shiki-dark:#F97583">!=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> ""</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># 拦截 {"role": "assistant", "content": ""} 空握手帧</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">            self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s.append(item.timestamp_s)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.first_visible_action_s </span><span style="color:#D73A49;--shiki-dark:#F97583">is</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">                self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.first_visible_action_s </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> item.timestamp_s</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> choice.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"finish_reason"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">is</span><span style="color:#D73A49;--shiki-dark:#F97583"> not</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">            self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.finish_reason </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(choice[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"finish_reason"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">])</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        return</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> False</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> finalize</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(self) -> StreamMetrics:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        n_out </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        ttft_ms </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> round</span><span style="color:#24292E;--shiki-dark:#E1E4E8">((</span><span style="color:#005CC5;--shiki-dark:#79B8FF">self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.started_at_s) </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1000.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">2</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> n_out </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        itls </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:#005CC5;--shiki-dark:#79B8FF">round</span><span style="color:#24292E;--shiki-dark:#E1E4E8">((b </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> a) </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1000.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">2</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">for</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> a, b </span><span style="color:#D73A49;--shiki-dark:#F97583">in</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> zip</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#005CC5;--shiki-dark:#79B8FF">self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:])]</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">        # 单字输出时 N_out - 1 == 0，诚实返回 None，严禁崩溃或硬填 0</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        tpot_ms </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">            round</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(((</span><span style="color:#005CC5;--shiki-dark:#79B8FF">self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s[</span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF">1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.token_times_s[</span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]) </span><span style="color:#D73A49;--shiki-dark:#F97583">*</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1000.0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">/</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> (n_out </span><span style="color:#D73A49;--shiki-dark:#F97583">-</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">), </span><span style="color:#005CC5;--shiki-dark:#79B8FF">2</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">            if</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> n_out </span><span style="color:#D73A49;--shiki-dark:#F97583">></span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="color:#D73A49;--shiki-dark:#F97583"> else</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        )</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        error </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> None</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        if</span><span style="color:#D73A49;--shiki-dark:#F97583"> not</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.saw_done:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            error </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "missing_done_marker"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        elif</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.finish_reason </span><span style="color:#D73A49;--shiki-dark:#F97583">!=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "stop"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            error </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#D73A49;--shiki-dark:#F97583"> f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"unexpected_finish_reason:</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{self</span><span style="color:#24292E;--shiki-dark:#E1E4E8">.finish_reason</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">        elif</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> n_out </span><span style="color:#D73A49;--shiki-dark:#F97583">==</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> 0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">            error </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "empty_output_tokens"</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">        ...</span></span></code></pre>
+<p>在本地直接执行 <code translate="no" class="notranslate">python3 code/ch03_sse_metrics_collector.py</code>，喂进同一条混合了 <code translate="no" class="notranslate">12ms</code> <code translate="no" class="notranslate">: keep-alive</code>、<code translate="no" class="notranslate">18ms</code> 空 <code translate="no" class="notranslate">role</code> 握手帧、<code translate="no" class="notranslate">420ms</code> 进度提示、<code translate="no" class="notranslate">1150ms</code> 真实首字和 <code translate="no" class="notranslate">680ms</code> 句中卡顿的样例流，真假立判：<code translate="no" class="notranslate">naive_ttft_ms</code> 当场报出 <code translate="no" class="notranslate">12.0 ms</code> 的假数字，而生产采集器一笔不差地还原出 <code translate="no" class="notranslate">TTFA = 420.0ms</code>、<code translate="no" class="notranslate">TTFT = 1150.0ms</code>、<code translate="no" class="notranslate">ITL_P99 = 680.0ms</code>、<code translate="no" class="notranslate">TPOT = 251.67ms</code>、<code translate="no" class="notranslate">E2E = 1912.0ms</code>、<code translate="no" class="notranslate">Bloat = 4.21x</code>、<code translate="no" class="notranslate">ToolRatio = 0.324</code>。</p>
+<p>写完采集器别急着上压测，先用单元测试把三类线上必遇的边界焊死：收到半截流后连接意外断开（缺少 <code translate="no" class="notranslate">[DONE]</code> 必须直接标失败）、模型只蹦出 1 个字或纯标点（<code translate="no" class="notranslate">TPOT</code> 必须稳稳返回 <code translate="no" class="notranslate">None</code> 而非抛除零异常）、以及高并发 <code translate="no" class="notranslate">asyncio</code> 协程循环下的非阻塞消费，防止测量工具自己先歪了。</p>
+<h2 id="采集器落地前先防住这四处反噬">采集器落地前，先防住这四处反噬</h2>
+<p>精细打点能把链路里的卡顿照得一清二楚，可采集器本身也是一段跑在高并发压测机上的代码，四个坑不提前填，一样会把测试结果带偏：</p>
+<ul>
+<li><strong>不同厂商的 SSE 字段名各自为政</strong>：OpenAI、Anthropic 和各家自研网关的流式 JSON 结构并不统一，特别是思考字段（如 <code translate="no" class="notranslate">reasoning_content</code>）和结束标记差异极大。每接入一个新模型底座前，先录几条真实抓包样本写进单测过一遍，确认思考帧和正文首字帧没有串台。</li>
+<li><strong>把百万级 Chunk 全塞进内存，压测机先自己 OOM</strong>：逐 Token 打点爽是爽，可跑上几小时长稳压测时，如果每个协程都把原始时间戳数组全量留存内存，发压机往往比被测服务先崩。生产级发压工具应改用流式直方图（HDR Histogram）或固定分桶在线聚合，只对超过阈值的慢请求落盘保留全量 Chunk 明细。</li>
+<li><strong><code translate="no" class="notranslate">TTFA</code> 别沦为前端假进度条的遮羞布</strong>：有的业务团队为了让 <code translate="no" class="notranslate">TTFA</code> 好看，请求一进门就立刻推一句“正在为您思考中…”，后面干卡 20 秒不出正文。压测验收时必须把 <code translate="no" class="notranslate">TTFA</code>、正文 <code translate="no" class="notranslate">TTFT</code> 和完整 <code translate="no" class="notranslate">E2E</code> 并排摆在同一张表里考核，谁也别想拿假加载态糊弄过去。</li>
+<li><strong>先排网关缓冲，再怪模型抖动</strong>：只要客户端观测到首字极慢紧接着一坨字瞬间刷屏，第一时间去核对每一跳 Nginx / Ingress 路由是否都加了 <code translate="no" class="notranslate">proxy_buffering off</code> 与 <code translate="no" class="notranslate">X-Accel-Buffering: no</code> 且关掉了流式压缩——把代理攒包错当成 GPU 抢占查一整天的冤枉路，一线团队已经走过太多次。</li>
+</ul>
+<p>现在，你手里已经有了精确到毫秒的 <code translate="no" class="notranslate">TTFT</code>、<code translate="no" class="notranslate">ITL P99</code>、<code translate="no" class="notranslate">TPOT</code>、<code translate="no" class="notranslate">TTFA</code> 和上下文膨胀系数。可等你真拿这套标尺去卡上线准入时，很快会撞见一个更让人哭笑不得的新局面：为了把这几个延迟指标刷得漂漂亮亮，研发悄悄把 RAG 检索条数从 8 条砍到 1 条、把 <code translate="no" class="notranslate">max_tokens</code> 硬生生腰斩——压测报表全绿，线上吐出来的答案却一塌糊涂。怎么把性能、业务有效性和成本彻底焊死在同一把验收尺子上？下一讲，我们定出真正能签字放行的北极星标准。</p>
+<h2 id="tldrs">TL;DRs</h2>
+<ul>
+<li><strong>交互型 Agent 必须立起推理与编排双层指标</strong>：底层盯紧 <code translate="no" class="notranslate">TTFT + ITL P99 + TPOT + E2E</code>，编排层盯紧 <code translate="no" class="notranslate">TTFA + Step Count + Tool Latency Ratio + Context Bloat Ratio + Loop / Timeout Rate</code>，按语音/客服、RAG、数据分析、深度研究四类模态分别定红线，严禁一刀切 <code translate="no" class="notranslate">200ms</code>。</li>
+<li><strong>死守防空首帧与思考帧剥离纪律</strong>：采集 <code translate="no" class="notranslate">TTFT</code> 必须剔除 HTTP 响应头、<code translate="no" class="notranslate">: keep-alive</code> 注释和 <code translate="no" class="notranslate">delta.content == ""</code> 握手帧；深度思考模型把 <code translate="no" class="notranslate">reasoning_content</code> 归入 <code translate="no" class="notranslate">TTFA</code>，把正式 <code translate="no" class="notranslate">content</code> 独立记为正文 <code translate="no" class="notranslate">TTFT</code>。</li>
+<li><strong>把单字除零、<code translate="no" class="notranslate">[DONE]</code> 校验与 <code translate="no" class="notranslate">ITL P99</code> 捆绑写进代码</strong>：<code translate="no" class="notranslate">N_out &#x3C;= 1</code> 时 <code translate="no" class="notranslate">TPOT</code> 诚实返回 <code translate="no" class="notranslate">None</code>；缺 <code translate="no" class="notranslate">data: [DONE]</code> 或 <code translate="no" class="notranslate">finish_reason != "stop"</code> 一律判失败不混入成功分位数；必须同屏看 <code translate="no" class="notranslate">ITL P99</code> 与 <code translate="no" class="notranslate">TPOT</code>，防止单次 <code translate="no" class="notranslate">680ms</code> 卡顿被平均成 <code translate="no" class="notranslate">40.3ms</code> 漏检。</li>
+<li><strong>工具耗时超 60% 别加 GPU，白屏突击先查代理缓冲</strong>：<code translate="no" class="notranslate">Tool Latency Ratio > 60%</code> 直接去查慢 SQL 与连接池；客户端突击刷屏先核对 Nginx/Ingress 的 <code translate="no" class="notranslate">proxy_buffering off</code>、<code translate="no" class="notranslate">X-Accel-Buffering: no</code> 与流式压缩开关，并确认网关已打通断连 Abort 信号防止幽灵并发。</li>
+</ul> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/agent-loadtest-02-dag-to-loop-prefill-decode/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">AI Agent 压测实战（二）：从确定性微服务 DAG 到动态循环树，读懂 Prefill 与 Decode 物理瓶颈</div> </a>  </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#切开一条-sse-时间轴防白屏抓毛刺防幽灵并发" data-toc-slug="切开一条-sse-时间轴防白屏抓毛刺防幽灵并发">切开一条 SSE 时间轴：防白屏、抓毛刺、防“幽灵并发”</a> </li><li class="toc-item depth-2"> <a href="#为什么模型-400ms-就吐字用户还是干等-12-秒" data-toc-slug="为什么模型-400ms-就吐字用户还是干等-12-秒">为什么模型 400ms 就吐字，用户还是干等 12 秒？</a> </li><li class="toc-item depth-2"> <a href="#源码抓虫12ms-假神速是怎么写出来的生产采集器怎么写" data-toc-slug="源码抓虫12ms-假神速是怎么写出来的生产采集器怎么写">源码抓虫：12ms 假神速是怎么写出来的，生产采集器怎么写？</a> </li><li class="toc-item depth-2"> <a href="#采集器落地前先防住这四处反噬" data-toc-slug="采集器落地前先防住这四处反噬">采集器落地前，先防住这四处反噬</a> </li><li class="toc-item depth-2"> <a href="#tldrs" data-toc-slug="tldrs">TL;DRs</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

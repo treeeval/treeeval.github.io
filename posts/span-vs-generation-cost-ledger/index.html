@@ -1,0 +1,490 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>把所有步骤全记成 Span，为什么会丢光成本账本？ · TreeEval</title><meta name="description" content="接入 Langfuse v4（原生 OpenTelemetry 内核 Python SDK v5）时，若团队图省事给检索、外部接口、护栏与大模型推理函数一律套上无参 @observe()，SDK 会默认写成通用 a..."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/span-vs-generation-cost-ledger/#article","url":"https://treeeval.github.io/posts/span-vs-generation-cost-ledger/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/span-vs-generation-cost-ledger/"},"headline":"把所有步骤全记成 Span，为什么会丢光成本账本？","description":"接入 Langfuse v4（原生 OpenTelemetry 内核 Python SDK v5）时，若团队图省事给检索、外部接口、护栏与大模型推理函数一律套上无参 @observe()，SDK 会默认写成通用 a...","datePublished":"2026-09-27","dateModified":"2026-09-27","inLanguage":"zh-CN","keywords":["Langfuse实战","成本治理","可观测性"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>把所有步骤全记成 Span，为什么会丢光成本账本？</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-09-27</span>  <span>·</span> <span>约 12 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Langfuse实战</span><span class="tag-chip">#成本治理</span><span class="tag-chip">#可观测性</span> </div> </header> <div class="prose" id="article-prose"> <blockquote>
+<p><strong>导读</strong>：接入 Langfuse v4（原生 OpenTelemetry 内核 Python SDK v5）时，若团队图省事给检索、外部接口、护栏与大模型推理函数一律套上无参 <code translate="no" class="notranslate">@observe()</code>，SDK 会默认写成通用 <code translate="no" class="notranslate">as_type="span"</code>，导致 <code translate="no" class="notranslate">model</code>、<code translate="no" class="notranslate">usage_details</code>、<code translate="no" class="notranslate">cost_details</code> 与 <code translate="no" class="notranslate">completion_start_time</code>（<code translate="no" class="notranslate">TTFT</code>）四列全部留空——哪怕线上跑满 <code translate="no" class="notranslate">100,000</code> 次请求，成本账本依旧显示 <code translate="no" class="notranslate">$0.00</code>。本文拆解 v4 六类核心 Observation 分工、父子嵌套纪律与最小可复用代码。</p>
+</blockquote>
+<hr>
+<h2 id="一适用边界何时不必强拆多类型-observation">一、适用边界：何时不必强拆多类型 Observation？</h2>
+<p>动手改造埋点前，先明确三处工程边界：</p>
+<ol>
+<li><strong>单轮无工具的极简批处理脚本</strong>：离线脚本若只调一次模型接口做分类，无检索也无工具调用，直接保留单条 <code translate="no" class="notranslate">GENERATION</code> 即可，强套多层父子容器只会增加 <code translate="no" class="notranslate">2~3</code> 倍行数开销。</li>
+<li><strong>禁止拿 Observation 类型替代答案质量分</strong>：类型化遥测只管<strong>执行耗时与成本归因</strong>；即便 <code translate="no" class="notranslate">GENERATION</code> 账单完备，也<strong>绝不代表回答内容正确</strong>，质量真值必须接入 <code translate="no" class="notranslate">LF-06</code> 评分漏斗写入 <code translate="no" class="notranslate">Score</code>。</li>
+<li><strong>禁止为界面美观伪造调用层级</strong>：两个顺序平铺函数若无真实包裹调度，切勿硬套空壳父节点，否则并发上下文切换时会污染 <code translate="no" class="notranslate">parentObservationId</code>。</li>
+</ol>
+<p>一旦进入包含检索、外部接口重试、安全护栏与多步推理的生产级 RAG / Agent 链路，显式声明 Observation 类型就是必选底座。</p>
+<hr>
+<h2 id="二朴素反模式-vs-langfuse-v4-生产级解法">二、朴素反模式 vs Langfuse v4 生产级解法</h2>
+<h3 id="01--零元盲账悖论十万次调用为何算不出半毛钱">01 · 零元盲账悖论：十万次调用为何算不出半毛钱？</h3>
+<p><img alt="01 零元盲账" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1648" src="/_astro/02-ch1.VuqZf5yf_Z1c24A7.webp" ></p>
+<p>典型线上盲区极具迷惑性：监控面板显示过去一天已上报 <code translate="no" class="notranslate">100,000</code> 条记录，起止耗时条一应俱全；可打开成本看板，模型总开销却停在 <strong><code translate="no" class="notranslate">$0.00</code></strong>，词元明细一片空白。根源正是所有函数头顶被无差别复制了裸 <code translate="no" class="notranslate">@observe()</code>，真正烧钱的模型调用被降格成了无计费栏的普通步骤。</p>
+<h3 id="02--字段剖面统称-observation-与子类-span-的分野">02 · 字段剖面：统称 <code translate="no" class="notranslate">Observation</code> 与子类 <code translate="no" class="notranslate">span</code> 的分野</h3>
+<p><img alt="02 字段缺失" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1651" src="/_astro/03-ch2.MZrL78R__Z2hQmxf.webp" ></p>
+<p>在 Langfuse v4 数据模型中，<strong><code translate="no" class="notranslate">Observation</code> 是追踪树内所有执行单元的顶层统称</strong>（对应 ClickHouse 反范式化不可变单表 <code translate="no" class="notranslate">observations</code>），而小写的 <strong><code translate="no" class="notranslate">span</code> 只是具体子类型之一，专用于解析、路由等普通胶水逻辑</strong>。把模型推理错记成 <code translate="no" class="notranslate">span</code> 会直接丢掉四组核心列：<code translate="no" class="notranslate">model</code>（型号与参数）、<code translate="no" class="notranslate">usage_details</code>（输入/输出/缓存词元）、<code translate="no" class="notranslate">cost_details</code>（美元折算）以及 <code translate="no" class="notranslate">completion_start_time</code>（流式首字延迟 <code translate="no" class="notranslate">TTFT</code>）。</p>
+<h3 id="03--六型分工栈按这一步到底做了什么各归其位">03 · 六型分工栈：按“这一步到底做了什么”各归其位</h3>
+<p><img alt="03 六型分工" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1651" src="/_astro/04-ch3.ODVnRxj3_2scLIR.webp" ></p>
+<p>生产链路最核心的是六类标准语义分工：</p>
+<ul>
+<li><strong><code translate="no" class="notranslate">agent</code></strong>：多步编排与动态控制流父容器，界定由谁决定下一步路由；</li>
+<li><strong><code translate="no" class="notranslate">retriever</code></strong>：向量或 BM25 检索，聚焦 <code translate="no" class="notranslate">top_k</code>、召回块数与检索耗时；</li>
+<li><strong><code translate="no" class="notranslate">tool</code></strong>：外部 HTTP / SQL / 函数调用，紧盯状态码、超时与重试次数；</li>
+<li><strong><code translate="no" class="notranslate">generation</code></strong>：LLM 推理专属账本（向量化用 <code translate="no" class="notranslate">embedding</code>），独占模型名、词元、单价、<code translate="no" class="notranslate">TTFT</code> 与 <code translate="no" class="notranslate">prompt</code> 版本关联；</li>
+<li><strong><code translate="no" class="notranslate">guardrail</code></strong>：输入脱敏或输出结构校验，记录 <code translate="no" class="notranslate">PASS / BLOCK</code> 拦截结论；</li>
+<li><strong><code translate="no" class="notranslate">span</code></strong>：回归纯内存拼装、格式解析等胶水步骤。</li>
+</ul>
+<h3 id="04--父子嵌套拓扑严格跟着真实调度走">04 · 父子嵌套拓扑：严格跟着真实调度走</h3>
+<p><img alt="04 真实嵌套" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1651" src="/_astro/05-ch4.k1fF3I02_Z2vzJBU.webp" ></p>
+<p>调用树的边由 <code translate="no" class="notranslate">parentObservationId</code> 串联。Python SDK v5 借助 OpenTelemetry <code translate="no" class="notranslate">ContextVar</code> 自动继承活跃父节点：根部 <code translate="no" class="notranslate">agent</code> 发起请求，内部按真实执行序依次挂载 <code translate="no" class="notranslate">guardrail</code>、<code translate="no" class="notranslate">retriever</code>、<code translate="no" class="notranslate">tool</code> 与 <code translate="no" class="notranslate">generation</code>，无需手工硬编码父子层级。</p>
+<h3 id="05--动态重染推演秒拆-18s-慢工具与-0042-贵生成">05 · 动态重染推演：秒拆 1.8s 慢工具与 <code translate="no" class="notranslate">$0.042</code> 贵生成</h3>
+<p><img alt="05 重染推演" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1656" src="/_astro/06-ch5.CngSDQzR_Z2mY9mD.webp" ></p>
+<p>审视同一笔 <code translate="no" class="notranslate">2.90s</code> 请求：五步全是灰色 <code translate="no" class="notranslate">span</code> 时只能对着总耗时盲猜；按职责重染为语义树后，外部 CRM 接口重试两次吃掉 <strong><code translate="no" class="notranslate">1.80s</code></strong>（占 <code translate="no" class="notranslate">62%</code> 耗时，零词元消耗），而下游 <code translate="no" class="notranslate">generation</code> 烧掉 <strong><code translate="no" class="notranslate">$0.042</code></strong>。降延迟找 <code translate="no" class="notranslate">tool</code>，控预算找 <code translate="no" class="notranslate">generation</code>。</p>
+<h3 id="06--代码声明与同-id-回读验真">06 · 代码声明与同 ID 回读验真</h3>
+<p><img alt="06 代码声明" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1651" src="/_astro/07-ch6.C-Hcuv4b_83DMO.webp" ></p>
+<p>代码侧只需在装饰器或上下文块显式传入 <code translate="no" class="notranslate">as_type</code>。验收切忌只看 <code translate="no" class="notranslate">/api/public/health 200</code> 假绿灯：短进程退出前必须调 <code translate="no" class="notranslate">force_flush()</code>，拿到当次 32 位十六进制 <code translate="no" class="notranslate">trace_id</code>，回读核对 <code translate="no" class="notranslate">type</code>、<code translate="no" class="notranslate">parentObservationId</code> 与 <code translate="no" class="notranslate">usage_details</code>。</p>
+<h3 id="07--clickhouse-单表正交归因">07 · ClickHouse 单表正交归因</h3>
+<p><img alt="07 归因矩阵" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1651" src="/_astro/08-ch7.D_MN0xYZ_2r6Wz5.webp" ></p>
+<p>Langfuse v4 用不可变单表 <code translate="no" class="notranslate">observations</code> 取代了 v3 昂贵的跨表 Join 与 <code translate="no" class="notranslate">FINAL</code> 去重。类型归位后，查账单直接筛 <code translate="no" class="notranslate">WHERE type = 'GENERATION'</code> 聚合成本，查雪崩直接筛 <code translate="no" class="notranslate">WHERE type = 'TOOL'</code> 看错误率与 <code translate="no" class="notranslate">P99</code> 耗时。</p>
+<h3 id="08--验收收口与下期热切提示词悬念">08 · 验收收口与下期热切提示词悬念</h3>
+<p>当 <code translate="no" class="notranslate">generation</code> 揪出烧钱又答偏的重型提示词后，难道每次改一句话都要重走代码打包发版吗？下一篇专栏文章 将用不可变版本号与 <code translate="no" class="notranslate">production</code> 标签打通零发版原子热切。</p>
+<hr>
+<h2 id="三最小可复用-python-sdk-v5-多类型观测片段">三、最小可复用 Python SDK v5 多类型观测片段</h2>
+<p>以下示例采用公开安全占位符，演示单次请求串联五类节点并完成刷盘回读准备：</p>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> get_client, observe</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_HOST"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "https://langfuse.example.org"</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_PUBLIC_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "pk-lf-example"</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">os.environ[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_SECRET_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">] </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "sk-lf-example"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">lf </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> get_client()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6F42C1;--shiki-dark:#B392F0">@observe</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#E36209;--shiki-dark:#FFAB70">as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"agent"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ticket_orchestrator"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> handle_support_ticket</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(user_query: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> lf.start_as_current_observation(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"guardrail"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"input_pii_guard"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">input</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">user_query</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    ) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> guard:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        guard.update(</span><span style="color:#E36209;--shiki-dark:#FFAB70">output</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"verdict"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"PASS"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">})</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> lf.start_as_current_observation(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"retriever"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"kb_hybrid_search"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">input</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"query"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: user_query, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"top_k"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">6</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    ) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> ret:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        chunks </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"签收 7 天内可退换"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"定制商品不支持无理由退货"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        ret.update(</span><span style="color:#E36209;--shiki-dark:#FFAB70">output</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"hit_count"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">len</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(chunks), </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"chunks"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: chunks})</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> lf.start_as_current_observation(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"tool"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"crm_order_lookup"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#E36209;--shiki-dark:#FFAB70">input</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"order_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"ORD-demo"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    ) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> tool_obs:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        order_ctx </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"status"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"DELIVERED"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"http_status"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">200</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"retry_count"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0</span><span style="color:#24292E;--shiki-dark:#E1E4E8">}</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        tool_obs.update(</span><span style="color:#E36209;--shiki-dark:#FFAB70">output</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">order_ctx)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> lf.start_as_current_observation(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"generation"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"draft_customer_reply"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        model</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"gpt-4.1-mini"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        model_parameters</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"temperature"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.2</span><span style="color:#24292E;--shiki-dark:#E1E4E8">},</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        input</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"query"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: user_query, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"chunks"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: chunks, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"order"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: order_ctx},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    ) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> gen:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        reply </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "您的标准商品可在签收 7 天内申请退换。"</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">        # 若上游未返回词元用量，切勿填 0，应在 metadata 标注 usage_status="unknown"</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        gen.update(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">            output</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">reply,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">            usage_details</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"input"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">1840</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"output"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">312</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"cache_read_input_tokens"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">1024</span><span style="color:#24292E;--shiki-dark:#E1E4E8">},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        )</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"trace_id"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: lf.get_current_trace_id(), </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"reply"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: reply}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> __name__</span><span style="color:#D73A49;--shiki-dark:#F97583"> ==</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> "__main__"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    res </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> handle_support_ticket(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"刚收到的订单能退货吗？"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    lf.force_flush()  </span><span style="color:#6A737D;--shiki-dark:#6A737D"># 排空 BatchSpanProcessor 内存缓冲</span></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">    print</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(</span><span style="color:#D73A49;--shiki-dark:#F97583">f</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"verify_trace_id=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{</span><span style="color:#24292E;--shiki-dark:#E1E4E8">res[</span><span style="color:#032F62;--shiki-dark:#9ECBFF">'trace_id'</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">    # 随后按该 trace_id 调 GET /api/public/v2/observations 核对 type 与 usage_details</span></span></code></pre>
+<hr>
+<h2 id="四双面成本与失效边界账本">四、双面成本与失效边界账本</h2>
+<table>
+<thead>
+<tr>
+<th align="left">审计维度</th>
+<th align="left">朴素全 <code translate="no" class="notranslate">span</code> 反模式</th>
+<th align="left">v4 六型显式观测方案</th>
+<th align="left">失效边界与工程对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong>成本可见性</strong></td>
+<td align="left"><code translate="no" class="notranslate">$0.00</code> 盲账，词元列全空</td>
+<td align="left"><code translate="no" class="notranslate">generation</code> 自动核算分级单价与缓存折扣</td>
+<td align="left">私有部署开源模型须在后台注册自定义 <code translate="no" class="notranslate">Model Price</code> 规则，否则美元列仍为空</td>
+</tr>
+<tr>
+<td align="left"><strong>慢请求拆解</strong></td>
+<td align="left">接口超时与模型慢解码混作一团</td>
+<td align="left"><code translate="no" class="notranslate">tool</code> 抓重试，<code translate="no" class="notranslate">generation</code> 拆 <code translate="no" class="notranslate">TTFT</code></td>
+<td align="left">流式输出须在首包抵达时记录 <code translate="no" class="notranslate">completion_start_time</code>，否则无法分离首字延迟</td>
+</tr>
+<tr>
+<td align="left"><strong>并发树完整性</strong></td>
+<td align="left">手工传参易断链错挂</td>
+<td align="left">OTel <code translate="no" class="notranslate">ContextVar</code> 自动透传父节点 ID</td>
+<td align="left">多线程池并发调用须显式传递 <code translate="no" class="notranslate">copy_context()</code>，防止子节点退化为孤立根</td>
+</tr>
+<tr>
+<td align="left"><strong>序列化开销</strong></td>
+<td align="left">节点粗放且高价值字段缺失</td>
+<td align="left">单次请求约写 <code translate="no" class="notranslate">4~8</code> 条记录</td>
+<td align="left">避免在高频纯内存循环内滥建 <code translate="no" class="notranslate">span</code>；大文本检索载荷由 v4 异步落盘对象存储</td>
+</tr>
+<tr>
+<td align="left"><strong>质量外推边界</strong></td>
+<td align="left">无账单亦无质量依据</td>
+<td align="left">精确证明模型调用与成本发生</td>
+<td align="left"><strong>有 <code translate="no" class="notranslate">GENERATION</code> 记录绝不等于回答正确</strong>；未写入 <code translate="no" class="notranslate">Score</code> 前不得宣称准确率达标</td>
+</tr>
+<tr>
+<td align="left"><strong>闭环验真等级</strong></td>
+<td align="left">仅凭 <code translate="no" class="notranslate">/health 200</code> 误判跑通</td>
+<td align="left"><code translate="no" class="notranslate">force_flush()</code> + 同 <code translate="no" class="notranslate">trace_id</code> 回读</td>
+<td align="left">Worker 异步写 ClickHouse 有秒级延迟，验收脚本应带退避重试核对落盘字段</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="五工程收束">五、工程收束</h2>
+<p>把 Observation 类型选准，实则是为大模型系统的每次线上执行建立科目分明的复式总账：<strong>编排归 <code translate="no" class="notranslate">agent</code>，检索归 <code translate="no" class="notranslate">retriever</code>，外部接口归 <code translate="no" class="notranslate">tool</code>，合规拦截归 <code translate="no" class="notranslate">guardrail</code>，词元账单归 <code translate="no" class="notranslate">generation</code></strong>。账目算清后，下一篇专栏文章 推进提示词热切换时，每次版本迭代的成本与延迟收益才真正有据可查。</p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/async-concurrency-waterfall-debugging/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">并发日志滚成一团，为什么人肉翻行救不了线上排障？</div> </a> <a href="/posts/prompt-version-snapshot-zero-downtime/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">改一句提示词就要重走代码发版，怎么破？Langfuse v4 版本快照与零阻塞热切实战</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一适用边界何时不必强拆多类型-observation" data-toc-slug="一适用边界何时不必强拆多类型-observation">一、适用边界：何时不必强拆多类型 Observation？</a> </li><li class="toc-item depth-2"> <a href="#二朴素反模式-vs-langfuse-v4-生产级解法" data-toc-slug="二朴素反模式-vs-langfuse-v4-生产级解法">二、朴素反模式 vs Langfuse v4 生产级解法</a> </li><li class="toc-item depth-3"> <a href="#01--零元盲账悖论十万次调用为何算不出半毛钱" data-toc-slug="01--零元盲账悖论十万次调用为何算不出半毛钱">01 · 零元盲账悖论：十万次调用为何算不出半毛钱？</a> </li><li class="toc-item depth-3"> <a href="#02--字段剖面统称-observation-与子类-span-的分野" data-toc-slug="02--字段剖面统称-observation-与子类-span-的分野">02 · 字段剖面：统称 Observation 与子类 span 的分野</a> </li><li class="toc-item depth-3"> <a href="#03--六型分工栈按这一步到底做了什么各归其位" data-toc-slug="03--六型分工栈按这一步到底做了什么各归其位">03 · 六型分工栈：按“这一步到底做了什么”各归其位</a> </li><li class="toc-item depth-3"> <a href="#04--父子嵌套拓扑严格跟着真实调度走" data-toc-slug="04--父子嵌套拓扑严格跟着真实调度走">04 · 父子嵌套拓扑：严格跟着真实调度走</a> </li><li class="toc-item depth-3"> <a href="#05--动态重染推演秒拆-18s-慢工具与-0042-贵生成" data-toc-slug="05--动态重染推演秒拆-18s-慢工具与-0042-贵生成">05 · 动态重染推演：秒拆 1.8s 慢工具与 $0.042 贵生成</a> </li><li class="toc-item depth-3"> <a href="#06--代码声明与同-id-回读验真" data-toc-slug="06--代码声明与同-id-回读验真">06 · 代码声明与同 ID 回读验真</a> </li><li class="toc-item depth-3"> <a href="#07--clickhouse-单表正交归因" data-toc-slug="07--clickhouse-单表正交归因">07 · ClickHouse 单表正交归因</a> </li><li class="toc-item depth-3"> <a href="#08--验收收口与下期热切提示词悬念" data-toc-slug="08--验收收口与下期热切提示词悬念">08 · 验收收口与下期热切提示词悬念</a> </li><li class="toc-item depth-2"> <a href="#三最小可复用-python-sdk-v5-多类型观测片段" data-toc-slug="三最小可复用-python-sdk-v5-多类型观测片段">三、最小可复用 Python SDK v5 多类型观测片段</a> </li><li class="toc-item depth-2"> <a href="#四双面成本与失效边界账本" data-toc-slug="四双面成本与失效边界账本">四、双面成本与失效边界账本</a> </li><li class="toc-item depth-2"> <a href="#五工程收束" data-toc-slug="五工程收束">五、工程收束</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>

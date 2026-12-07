@@ -1,0 +1,475 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>改一句提示词就要重走代码发版，怎么破？Langfuse v4 版本快照与零阻塞热切实战 · TreeEval</title><meta name="description" content="大模型应用进入高频迭代后，工程团队最常撞上的效率死结是提示词微调与二进制发版强耦合：线上客服或 RAG 问答只想改半句拒答措辞，却被迫重跑提 PR、代码评审、CI 镜像构建与容器滚动重启整套流水线。反过来，若图省事直接在数据..."><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="TreeEval RSS" href="/rss.xml"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://treeeval.github.io/#organization","name":"TreeEval","url":"https://treeeval.github.io/","sameAs":["https://github.com/treeeval"]},{"@type":"Person","@id":"https://treeeval.github.io/#author","name":"TreeEval","url":"https://treeeval.github.io/about/","sameAs":["https://github.com/treeeval"],"worksFor":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"WebSite","@id":"https://treeeval.github.io/#website","url":"https://treeeval.github.io/","name":"TreeEval","description":"AI Agent 评测工程、可观测性架构与研发工具链手记","inLanguage":"zh-CN","publisher":{"@id":"https://treeeval.github.io/#organization"}},{"@type":"TechArticle","@id":"https://treeeval.github.io/posts/prompt-version-snapshot-zero-downtime/#article","url":"https://treeeval.github.io/posts/prompt-version-snapshot-zero-downtime/","mainEntityOfPage":{"@type":"WebPage","@id":"https://treeeval.github.io/posts/prompt-version-snapshot-zero-downtime/"},"headline":"改一句提示词就要重走代码发版，怎么破？Langfuse v4 版本快照与零阻塞热切实战","description":"大模型应用进入高频迭代后，工程团队最常撞上的效率死结是提示词微调与二进制发版强耦合：线上客服或 RAG 问答只想改半句拒答措辞，却被迫重跑提 PR、代码评审、CI 镜像构建与容器滚动重启整套流水线。反过来，若图省事直接在数据...","datePublished":"2026-10-03","dateModified":"2026-10-03","inLanguage":"zh-CN","keywords":["Langfuse实战","Prompt工程","可观测性"],"author":{"@id":"https://treeeval.github.io/#author"},"publisher":{"@id":"https://treeeval.github.io/#organization"},"isPartOf":{"@id":"https://treeeval.github.io/#website"}}]}</script><script>
+      (() => {
+        const saved = localStorage.getItem('treeeval-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script><link rel="stylesheet" href="/_astro/about.Ws0gu4b1.css"></head> <body> <header class="site-header"> <div class="shell header-inner"> <a href="/" class="brand" aria-label="TreeEval 首页"> <span class="brand-mark" aria-hidden="true"> <svg width="30" height="30" viewBox="0 0 64 64" fill="none"> <defs> <linearGradient id="hdr-te-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#0F2922"></stop> <stop offset="52%" stop-color="#081411"></stop> <stop offset="100%" stop-color="#050B09"></stop> </linearGradient> <radialGradient id="hdr-te-glow" cx="32" cy="13" r="38" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#34D399" stop-opacity="0.34"></stop> <stop offset="100%" stop-color="#10B981" stop-opacity="0"></stop> </radialGradient> <linearGradient id="hdr-te-border" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7" stop-opacity="0.65"></stop> <stop offset="50%" stop-color="#10B981" stop-opacity="0.24"></stop> <stop offset="100%" stop-color="#059669" stop-opacity="0.12"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-l" x1="15" y1="11" x2="32" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="48%" stop-color="#10B981"></stop> <stop offset="100%" stop-color="#047857"></stop> </linearGradient> <linearGradient id="hdr-te-canopy-r" x1="32" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#ECFDF5"></stop> <stop offset="36%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> <linearGradient id="hdr-te-stem" x1="32" y1="46" x2="32" y2="55" gradientUnits="userSpaceOnUse"> <stop offset="0%" stop-color="#6EE7B7"></stop> <stop offset="100%" stop-color="#10B981"></stop> </linearGradient> </defs> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-bg)"></rect> <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hdr-te-glow)"></rect> <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" stroke="url(#hdr-te-border)" stroke-width="1.5"></rect> <path d="M32 9.5 C21.2 17.8 14 27.4 14 36.4 C14 43.8 21.4 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-l)"></path> <path d="M32 9.5 C42.8 17.8 50 27.4 50 36.4 C50 43.8 42.6 48.5 32 48.5 V9.5 Z" fill="url(#hdr-te-canopy-r)"></path> <path d="M32 49.5 V22.5" stroke="#081411" stroke-width="4.2" stroke-linecap="round"></path> <path d="M32 39 L22.8 30.2" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 33.5 L41.8 24" stroke="#081411" stroke-width="3.8" stroke-linecap="round"></path> <path d="M32 47 V54.2" stroke="url(#hdr-te-stem)" stroke-width="4.4" stroke-linecap="round"></path> </svg> </span> <span class="brand-wordmark notranslate" translate="no">Tree<span class="brand-accent">Eval</span></span> <span class="brand-badge notranslate" translate="no">treeeval.github.io</span> </a> <nav class="nav-right"> <a href="/" class="nav-link">首页</a> <a href="/posts" class="nav-link active">归档</a> <a href="/about" class="nav-link">关于</a> <a href="/llms.txt" class="nav-link nav-mono notranslate" translate="no">llms.txt</a> <button type="button" class="search-btn" id="open-search-btn" aria-label="搜索文章"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <span>搜索</span> <span class="kbd notranslate" translate="no">⌘K</span> </button> <button type="button" class="theme-btn" id="theme-toggle-btn" aria-label="切换亮暗主题"> <span id="theme-label" class="notranslate" translate="no">◐</span> </button> </nav> </div> </header> <script>
+  (() => {
+    const btn = document.getElementById('theme-toggle-btn');
+    const label = document.getElementById('theme-label');
+    const syncLabel = () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      if (label) label.textContent = cur === 'dark' ? '☀' : '☾';
+    };
+    syncLabel();
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('treeeval-theme', next);
+      syncLabel();
+    });
+  })();
+</script> <main style="flex: 1;">  <div class="progress-bar" id="reading-progress"></div> <div class="shell article-grid"> <article>   <div class="breadcrumb"> <a href="/" class="notranslate" translate="no">TreeEval</a> / <a href="/posts">归档</a> / <span>正文</span> </div> <header class="article-header"> <h1>改一句提示词就要重走代码发版，怎么破？Langfuse v4 版本快照与零阻塞热切实战</h1> <div class="post-meta" style="margin-bottom: 12px;"> <span>发布于 2026-10-03</span>  <span>·</span> <span>约 11 分钟阅读</span> </div> <div class="tag-row"> <span class="tag-chip">#Langfuse实战</span><span class="tag-chip">#Prompt工程</span><span class="tag-chip">#可观测性</span> </div> </header> <div class="prose" id="article-prose"> <p>大模型应用进入高频迭代后，工程团队最常撞上的效率死结是<strong>提示词微调与二进制发版强耦合</strong>：线上客服或 RAG 问答只想改半句拒答措辞，却被迫重跑提 PR、代码评审、CI 镜像构建与容器滚动重启整套流水线。反过来，若图省事直接在数据库里裸改提示词字段，一旦线上回答退化，既查不出哪次改动闯了祸，也找不回上一版原文。</p>
+<p>本文基于 <strong>Langfuse v4（v4.79+）与 Python SDK v5（原生 OpenTelemetry 底座）</strong>，拆解生产级 Prompt Management 闭环：如何用「只追加整数快照 + 原子环境指针」解耦发版，如何靠「客户端内存热缓存 + 后台 SWR 异步刷新 + 代码内 <code translate="no" class="notranslate">fallback</code>」确保断网零阻塞，以及如何把版本血缘焊进 ClickHouse 观测账本。</p>
+<hr>
+<h2 id="一适用边界何时不该单靠外置热切">一、适用边界：何时不该单靠外置热切？</h2>
+<p>把提示词抽离代码仓并非万能药，落地前需先明确三条工程边界：</p>
+<ol>
+<li><strong>模板变量或输出 Schema 强耦合变更必须跟代码发版</strong>：若新提示词新增了 <code translate="no" class="notranslate">{{user_tier}}</code> 占位符，或改动了下游 Pydantic 强校验的 JSON 字段名，业务代码必须同步上线传参与解析逻辑，严禁在网页端单边切流。</li>
+<li><strong>零迭代离线批处理脚本无需外置</strong>：每周定时跑固定本地摘要且提示词长期冻结的内部脚本，留在 Git 仓库跟随 Commit SHA 审计更简洁。</li>
+<li><strong>高敏合规生产环境必须锁紧 RBAC 与审批闸</strong>：允许非工程成员编辑提示词草稿，绝不等于允许任意角色直接拨动 <code translate="no" class="notranslate">production</code> 标签；金融与医疗场景需通过 CI 回归门禁后再晋级生产指针。</li>
+</ol>
+<hr>
+<h2 id="二朴素反模式-vs-langfuse-v4-生产级解法">二、朴素反模式 vs Langfuse v4 生产级解法</h2>
+<h3 id="01门禁对决硬编码发版马拉松与裸改库双死局">01｜门禁对决：硬编码发版马拉松与裸改库双死局</h3>
+<p><img alt="改一个标点符号的两种工程死局" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1652" src="/_astro/02-ch1.BkRNVodE_Z12JsuH.webp" ></p>
+<p>缺乏独立版本层时，团队极易掉入两类反模式：</p>
+<ul>
+<li><strong>死局 A（源码硬编码）</strong>：提示词写成 Python 常量，哪怕只改一个标点符号也要串行等待评审、构建与容器滚动更新，窗口动辄 <code translate="no" class="notranslate">25 分钟</code>。</li>
+<li><strong>死局 B（可变数据库覆盖写）</strong>：后台执行 <code translate="no" class="notranslate">UPDATE prompts SET content = ...</code> 直接覆盖旧值，无整数版本号、无参数快照、无法关联历史 Trace，故障时无法回溯。</li>
+</ul>
+<p>破局之道是借鉴 Git Commit 与 Branch 指针分离架构：<strong>底层快照只追加不可篡改，上层环境靠轻量指针原子寻址</strong>。</p>
+<h3 id="02版本账本只追加整数快照与-latest-生产禁令">02｜版本账本：只追加整数快照与 <code translate="no" class="notranslate">latest</code> 生产禁令</h3>
+<p><img alt="只追加整数版本印鉴与环境跳线指针" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1652" src="/_astro/03-ch2.Ci3FpXOs_Z1nlSas.webp" ></p>
+<p>在 Langfuse 中，同一提示词（如 <code translate="no" class="notranslate">rag-qa</code>）每次保存都会分配严格递增的只读整数版本（<code translate="no" class="notranslate">v1</code>、<code translate="no" class="notranslate">v2</code>、<code translate="no" class="notranslate">v3</code>），同时将模板文本与 <code translate="no" class="notranslate">config</code> JSON（<code translate="no" class="notranslate">model</code>、<code translate="no" class="notranslate">temperature</code> 等）一并冻结封存。<code translate="no" class="notranslate">production</code> 与 <code translate="no" class="notranslate">staging</code> 标签只是指向版本号的轻量指针。</p>
+<p><strong>生产红线</strong>：内置 <code translate="no" class="notranslate">latest</code> 标签永远自动跳向最高版本号。线上代码若误写 <code translate="no" class="notranslate">label="latest"</code>，后台刚保存的未测草稿 <code translate="no" class="notranslate">v4</code> 会在下次缓存刷新时直冲线上！生产环境必须显式锁定 <code translate="no" class="notranslate">label="production"</code>（SDK 默认行为）。</p>
+<h3 id="03代码绑定sdk-v5-三步接入与-generation-血缘回指">03｜代码绑定：SDK v5 三步接入与 Generation 血缘回指</h3>
+<p><img alt="八行代码打通拉取、渲染与观测血缘回指" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1652" src="/_astro/04-ch3.CiqrNRYg_11pCo4.webp" ></p>
+<p>不少团队用 <code translate="no" class="notranslate">get_prompt()</code> 拉回文本拼进请求就收工，漏掉了最关键的<strong>血缘回指（Link to Traces）</strong>。在 Python SDK v5 中，必须把 <code translate="no" class="notranslate">prompt</code> 对象显式传给 <code translate="no" class="notranslate">generation</code> 观测节点的 <code translate="no" class="notranslate">prompt=</code> 参数，Worker 落盘 ClickHouse <code translate="no" class="notranslate">observations</code> 表时才会写入 <code translate="no" class="notranslate">prompt_name</code> 与 <code translate="no" class="notranslate">prompt_version</code>；一旦漏传，两个字段皆为 <code translate="no" class="notranslate">NULL</code>，后续所有成本与质量分数都无法按版本归因。</p>
+<h3 id="04状态机推演ttl-60-秒热命中swr-刷新与秒级回滚">04｜状态机推演：TTL 60 秒热命中、SWR 刷新与秒级回滚</h3>
+<p><img alt="原子指针切换、内存热命中与秒级回滚" loading="lazy" decoding="async" fetchpriority="auto" width="1316" height="1660" src="/_astro/05-ch4.DbzOAdPK_lIyoc.webp" ></p>
+<p>外置提示词并不会给每次推理增加一次同步网络 RTT。SDK 客户端内置了 <strong>SWR（Stale-While-Revalidate）</strong> 内存状态机：</p>
+<ul>
+<li><strong>亚毫秒热读</strong>：默认 <code translate="no" class="notranslate">cache_ttl_seconds=60</code>，有效期内直读进程内存，主链路零网络阻塞；</li>
+<li><strong>到期异步换新</strong>：<code translate="no" class="notranslate">production</code> 从 <code translate="no" class="notranslate">v2</code> 切向 <code translate="no" class="notranslate">v3</code> 且满 60 秒过期后，当次请求<strong>先秒返旧值 <code translate="no" class="notranslate">v2</code></strong>，同时由后台线程静默拉取 <code translate="no" class="notranslate">v3</code> 更新内存；</li>
+<li><strong>秒级回滚</strong>：若示意监控发现 <code translate="no" class="notranslate">v3</code> 拒答率从 <code translate="no" class="notranslate">2.1%</code> 飙升至 <code translate="no" class="notranslate">18.4%</code>，控制台一秒拨回指针即可免发版恢复 <code translate="no" class="notranslate">v2</code>。</li>
+</ul>
+<h3 id="05高可用防线断网零阻塞的四层容灾回路">05｜高可用防线：断网零阻塞的四层容灾回路</h3>
+<p><img alt="服务端断网也不卡主链路的四级容灾回路" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1652" src="/_astro/06-ch5.CRALjzs0_ffavY.webp" ></p>
+<p>万一自托管 Langfuse 整站 503，会不会拖垮线上主业务？完整方案靠四级防线隔离故障：① <strong>进程 RAM 缓存</strong>扛住稳态流量；② <strong>后台 SWR 容错保活</strong>在刷新失败时续用旧缓存，不抛异常；③ <strong>服务端 Redis</strong> 缓冲扩容读取洪峰；④ <strong>代码内 <code translate="no" class="notranslate">fallback</code> 静态兜底</strong>专门兜住「新容器冷启动内存为空 + 恰逢远端断网」的极端交集，自动返回 <code translate="no" class="notranslate">is_fallback=True</code> 的同构对象，守住「观测组件降级绝不变单点故障」的底线。</p>
+<h3 id="06归因切片按版本号拆穿混算均值假象">06｜归因切片：按版本号拆穿混算均值假象</h3>
+<p><img alt="按版本号切分账本拆穿混算均值假象" loading="lazy" decoding="async" fetchpriority="auto" width="1288" height="1654" src="/_astro/07-ch6.nS1C2v0x_Z2vGYau.webp" ></p>
+<p>绑好版本血缘后，ClickHouse 即可按 <code translate="no" class="notranslate">prompt_version</code> 分组对账：压缩版 <code translate="no" class="notranslate">v3</code> 虽将单次成本从 <code translate="no" class="notranslate">$0.0042</code> 压到 <code translate="no" class="notranslate">$0.0029</code>（省 <code translate="no" class="notranslate">31%</code>），事实准确分却因删减引用约束从 <code translate="no" class="notranslate">v2</code> 的 <code translate="no" class="notranslate">0.91</code> 跌至 <code translate="no" class="notranslate">0.74</code>。若不绑版本号，新旧流量混算均分停在看似正常的 <code translate="no" class="notranslate">0.83</code>，退化真相就会被省钱表象彻底掩盖。</p>
+<h3 id="07晋级门禁严禁网页盲切锁死预发与变量契约">07｜晋级门禁：严禁网页盲切，锁死预发与变量契约</h3>
+<p><img alt="切换快一秒不代表能跳过预发门禁" loading="lazy" decoding="async" fetchpriority="auto" width="1272" height="1652" src="/_astro/08-ch7.BpryB77G_Zg8vcx.webp" ></p>
+<p>指针一秒生效绝不是网页端随手盲改的理由——跳过验证秒切生产，等于用一秒钟把局部错误推成全站事故。标准门禁必须依次走完：<strong>保存只读快照 <code translate="no" class="notranslate">v4</code> → 挂载 <code translate="no" class="notranslate">staging</code> 预发核验 → 跑通离线回归集并核对 <code translate="no" class="notranslate">{{变量}}</code> 与 <code translate="no" class="notranslate">fallback</code> 一致 → 原子切换 <code translate="no" class="notranslate">production</code> 指针</strong>。</p>
+<hr>
+<h2 id="三最小可复用代码片段python-sdk-v5--otel">三、最小可复用代码片段（Python SDK v5 + OTel）</h2>
+<pre class="notranslate" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="python" translate="no"><code><span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> os</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">from</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">import</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> Langfuse</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">langfuse </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> Langfuse(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">    public_key</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">os.getenv(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_PUBLIC_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"pk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">    secret_key</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">os.getenv(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_SECRET_KEY"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"sk-lf-example"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">    host</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">os.getenv(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"LANGFUSE_HOST"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"https://langfuse.example.org"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#005CC5;--shiki-dark:#79B8FF">FALLBACK_PROMPT</span><span style="color:#D73A49;--shiki-dark:#F97583"> =</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> [</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"role"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"system"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"content"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"仅依据检索证据作答，无依据请说明无法确认：</span><span style="color:#005CC5;--shiki-dark:#79B8FF">\n{{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">context</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"role"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"user"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"content"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#005CC5;--shiki-dark:#79B8FF">{{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">question</span><span style="color:#005CC5;--shiki-dark:#79B8FF">}}</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">def</span><span style="color:#6F42C1;--shiki-dark:#B392F0"> run_rag_generation</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(query: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, docs: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">str</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, call_llm) -> </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">:</span></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">    # 1. 锁定 production 指针（严禁 latest），配 60s 内存缓存、快速超时与静态兜底</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    prompt </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse.get_prompt(</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">        "rag-qa"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        label</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"production"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"chat"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        cache_ttl_seconds</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">60</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        fetch_timeout_seconds</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">3</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        max_retries</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        fallback</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#005CC5;--shiki-dark:#79B8FF">FALLBACK_PROMPT</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    )</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    messages </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> prompt.compile(</span><span style="color:#E36209;--shiki-dark:#FFAB70">context</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">docs, </span><span style="color:#E36209;--shiki-dark:#FFAB70">question</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">query)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    cfg </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> prompt.config </span><span style="color:#D73A49;--shiki-dark:#F97583">if</span><span style="color:#005CC5;--shiki-dark:#79B8FF"> isinstance</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(prompt.config, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">dict</span><span style="color:#24292E;--shiki-dark:#E1E4E8">) </span><span style="color:#D73A49;--shiki-dark:#F97583">and</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> prompt.config </span><span style="color:#D73A49;--shiki-dark:#F97583">else</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">        "model"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"gpt-4o-mini"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#032F62;--shiki-dark:#9ECBFF">        "temperature"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    }</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D;--shiki-dark:#6A737D">    # 2. 显式传入 prompt=prompt，将版本号写入 ClickHouse observations 账本</span></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    with</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> langfuse.start_as_current_observation(</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        as_type</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"generation"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        name</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"rag-answer-gen"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        model</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">cfg.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"model"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"gpt-4o-mini"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        model_parameters</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"temperature"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: cfg.get(</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"temperature"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">0.1</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)},</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        input</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">messages,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        prompt</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">prompt,</span></span>
+<span class="line"><span style="color:#E36209;--shiki-dark:#FFAB70">        metadata</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">{</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"is_fallback_prompt"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: prompt.is_fallback},</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">    ) </span><span style="color:#D73A49;--shiki-dark:#F97583">as</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> gen:</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        answer </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> call_llm(</span><span style="color:#E36209;--shiki-dark:#FFAB70">messages</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">messages, </span><span style="color:#D73A49;--shiki-dark:#F97583">**</span><span style="color:#24292E;--shiki-dark:#E1E4E8">cfg)</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">        gen.update(</span><span style="color:#E36209;--shiki-dark:#FFAB70">output</span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#24292E;--shiki-dark:#E1E4E8">answer)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#D73A49;--shiki-dark:#F97583">    return</span><span style="color:#24292E;--shiki-dark:#E1E4E8"> {</span><span style="color:#032F62;--shiki-dark:#9ECBFF">"answer"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: answer, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"version"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">: </span><span style="color:#005CC5;--shiki-dark:#79B8FF">getattr</span><span style="color:#24292E;--shiki-dark:#E1E4E8">(prompt, </span><span style="color:#032F62;--shiki-dark:#9ECBFF">"version"</span><span style="color:#24292E;--shiki-dark:#E1E4E8">, </span><span style="color:#005CC5;--shiki-dark:#79B8FF">None</span><span style="color:#24292E;--shiki-dark:#E1E4E8">)}</span></span></code></pre>
+<blockquote>
+<p>短进程（Serverless / CLI）退出前请调用 <code translate="no" class="notranslate">langfuse.flush()</code> 确保异步队列刷盘。</p>
+</blockquote>
+<hr>
+<h2 id="四双面成本与失效边界账本">四、双面成本与失效边界账本</h2>
+<table>
+<thead>
+<tr>
+<th align="left">机制维度</th>
+<th align="left">生产收益（正面价值）</th>
+<th align="left">隐性代价与失效边界（反面约束）</th>
+<th align="left">工程缓解动作与核验策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">cache_ttl_seconds=60</code> 热缓存</strong></td>
+<td align="left">稳态 <code translate="no" class="notranslate">&#x3C; 1ms</code> 内存直读，主链路零额外网络 RTT</td>
+<td align="left">回滚指针后，存量容器存在最长 <code translate="no" class="notranslate">60s</code> 最终一致性传播窗口</td>
+<td align="left">高敏链路可将 TTL 调至 <code translate="no" class="notranslate">15~30s</code>，切流后观察满 2 个周期</td>
+</tr>
+<tr>
+<td align="left"><strong>代码内 <code translate="no" class="notranslate">fallback</code> 静态兜底</strong></td>
+<td align="left">冷启动叠加上游 503 时 100% 存活，杜绝单点故障（SPOF）</td>
+<td align="left">远端演进多版后若仓库 <code translate="no" class="notranslate">fallback</code> 未同步，降级时会出现行为偏差</td>
+<td align="left">监控 <code translate="no" class="notranslate">is_fallback_prompt=True</code> 告警，发版时同步刷新仓库兜底常量</td>
+</tr>
+<tr>
+<td align="left"><strong>占位符 <code translate="no" class="notranslate">{{var}}</code> 契约</strong></td>
+<td align="left">纯措辞与采样温度调整无需重发代码容器</td>
+<td align="left">新增或改名变量而旧代码未传参时，会导致占位符漏渲染</td>
+<td align="left">纯文案走指针热切；涉及变量名或 JSON 结构改动一律跟代码灰度</td>
+</tr>
+<tr>
+<td align="left"><strong><code translate="no" class="notranslate">production</code> 指针秒切</strong></td>
+<td align="left">省去 <code translate="no" class="notranslate">25 分钟</code>发版等待，支持秒级止血回退</td>
+<td align="left"><code translate="no" class="notranslate">label</code> 挪过去不等于回答质量达标，盲切会加速全站事故扩散</td>
+<td align="left">强制执行 <code translate="no" class="notranslate">staging</code> 预发与离线回归集门禁，凭同集证据放行</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="五工程收束">五、工程收束</h2>
+<p>用「只追加整数版本 + <code translate="no" class="notranslate">production</code> 指针 + SWR 热缓存与 <code translate="no" class="notranslate">fallback</code> 兜底 + Generation 血缘绑定」，就能彻底解开提示词微调与代码发版的死锁。但切记：指针切得快，绝不代表新版本自动稳了。挂上 <code translate="no" class="notranslate">staging</code> 标签后，如何告别“人肉随手测两条”的侥幸，把每次线上坏例沉淀为可重复验证的对照实验？下一篇专栏文章，我们拆解冻结 <code translate="no" class="notranslate">DatasetItem</code> 与 <code translate="no" class="notranslate">Dataset Run</code> 实验矩阵。</p> </div> <nav style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);"> <a href="/posts/span-vs-generation-cost-ledger/" class="featured-card" style="padding:16px 18px;"> <div class="post-meta" style="margin-bottom:4px;">← 上一篇</div> <div style="font-weight:600;font-size:14.5px;">把所有步骤全记成 Span，为什么会丢光成本账本？</div> </a> <a href="/posts/golden-dataset-paired-experiments/" class="featured-card" style="padding:16px 18px;text-align:right;"> <div class="post-meta" style="justify-content:flex-end;margin-bottom:4px;">下一篇 →</div> <div style="font-weight:600;font-size:14.5px;">随手测两条觉得稳了，为什么上线还是踩同一个坑？</div> </a> </nav> </article> <aside class="toc-aside" aria-label="文章目录"> <div class="toc-title">On this page · 目录</div> <ul class="toc-list" id="toc-list"> <li class="toc-item depth-2"> <a href="#一适用边界何时不该单靠外置热切" data-toc-slug="一适用边界何时不该单靠外置热切">一、适用边界：何时不该单靠外置热切？</a> </li><li class="toc-item depth-2"> <a href="#二朴素反模式-vs-langfuse-v4-生产级解法" data-toc-slug="二朴素反模式-vs-langfuse-v4-生产级解法">二、朴素反模式 vs Langfuse v4 生产级解法</a> </li><li class="toc-item depth-3"> <a href="#01门禁对决硬编码发版马拉松与裸改库双死局" data-toc-slug="01门禁对决硬编码发版马拉松与裸改库双死局">01｜门禁对决：硬编码发版马拉松与裸改库双死局</a> </li><li class="toc-item depth-3"> <a href="#02版本账本只追加整数快照与-latest-生产禁令" data-toc-slug="02版本账本只追加整数快照与-latest-生产禁令">02｜版本账本：只追加整数快照与 latest 生产禁令</a> </li><li class="toc-item depth-3"> <a href="#03代码绑定sdk-v5-三步接入与-generation-血缘回指" data-toc-slug="03代码绑定sdk-v5-三步接入与-generation-血缘回指">03｜代码绑定：SDK v5 三步接入与 Generation 血缘回指</a> </li><li class="toc-item depth-3"> <a href="#04状态机推演ttl-60-秒热命中swr-刷新与秒级回滚" data-toc-slug="04状态机推演ttl-60-秒热命中swr-刷新与秒级回滚">04｜状态机推演：TTL 60 秒热命中、SWR 刷新与秒级回滚</a> </li><li class="toc-item depth-3"> <a href="#05高可用防线断网零阻塞的四层容灾回路" data-toc-slug="05高可用防线断网零阻塞的四层容灾回路">05｜高可用防线：断网零阻塞的四层容灾回路</a> </li><li class="toc-item depth-3"> <a href="#06归因切片按版本号拆穿混算均值假象" data-toc-slug="06归因切片按版本号拆穿混算均值假象">06｜归因切片：按版本号拆穿混算均值假象</a> </li><li class="toc-item depth-3"> <a href="#07晋级门禁严禁网页盲切锁死预发与变量契约" data-toc-slug="07晋级门禁严禁网页盲切锁死预发与变量契约">07｜晋级门禁：严禁网页盲切，锁死预发与变量契约</a> </li><li class="toc-item depth-2"> <a href="#三最小可复用代码片段python-sdk-v5--otel" data-toc-slug="三最小可复用代码片段python-sdk-v5--otel">三、最小可复用代码片段（Python SDK v5 + OTel）</a> </li><li class="toc-item depth-2"> <a href="#四双面成本与失效边界账本" data-toc-slug="四双面成本与失效边界账本">四、双面成本与失效边界账本</a> </li><li class="toc-item depth-2"> <a href="#五工程收束" data-toc-slug="五工程收束">五、工程收束</a> </li> </ul> </aside> </div> <script>
+    (() => {
+      // 1. Reading progress bar
+      const bar = document.getElementById('reading-progress');
+      const updateProgress = () => {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+        if (bar) bar.style.width = pct + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Wrap code blocks with toolbar + Copy button (preserve translate="no" on code & lang badge)
+      const prose = document.getElementById('article-prose');
+      prose?.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-wrapper')) return;
+        pre.setAttribute('translate', 'no');
+        pre.classList.add('notranslate');
+        const lang = pre.getAttribute('data-language') || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-toolbar';
+        toolbar.innerHTML = `<span class="notranslate" translate="no">${lang}</span><button type="button" class="copy-code-btn">复制代码</button>`;
+
+        const btn = toolbar.querySelector('.copy-code-btn');
+        btn?.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(pre.innerText);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => {
+            btn.textContent = '复制代码';
+          }, 1600);
+        });
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+
+      // 3. Scroll-spy TOC active highlighting
+      const tocLinks = Array.from(document.querySelectorAll('#toc-list a[data-toc-slug]'));
+      const targets = tocLinks
+        .map((a) => document.getElementById(a.getAttribute('data-toc-slug') || ''))
+        .filter(Boolean);
+
+      if (targets.length) {
+        const onScrollSpy = () => {
+          let activeId = targets[0].id;
+          for (const el of targets) {
+            if (el.getBoundingClientRect().top <= 110) {
+              activeId = el.id;
+            }
+          }
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('data-toc-slug') === activeId);
+          });
+        };
+        window.addEventListener('scroll', onScrollSpy, { passive: true });
+        onScrollSpy();
+      }
+    })();
+  </script>  </main> <footer class="site-footer"> <div class="shell footer-inner"> <div style="display:inline-flex;align-items:center;gap:8px;"> <img src="/favicon.svg" alt="" width="18" height="18" style="border-radius:4px;"> <span class="notranslate" translate="no">© 2026 TreeEval · Built with Astro 5</span> </div> <div class="footer-links notranslate" translate="no"> <a href="https://github.com/treeeval" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a> <a href="/sitemap-index.xml">Sitemap</a> <a href="/llms.txt">llms.txt</a> </div> </div> </footer> <div class="search-backdrop" id="search-backdrop" role="dialog" aria-modal="true" aria-label="站内文章搜索"> <div class="search-dialog"> <div class="search-input-row"> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"> <circle cx="11" cy="11" r="8"></circle> <path d="m21 21-4.3-4.3"></path> </svg> <input type="text" id="search-input" class="search-input" placeholder="输入标题、标签或技术关键词检索..." autocomplete="off"> <span class="kbd">ESC</span> </div> <div class="search-results" id="search-results"></div> </div> </div> <script>
+  (() => {
+    const backdrop = document.getElementById('search-backdrop');
+    const openBtn = document.getElementById('open-search-btn');
+    const input = document.getElementById('search-input');
+    const resultsBox = document.getElementById('search-results');
+    let indexCache = null;
+
+    async function ensureIndex() {
+      if (indexCache) return indexCache;
+      const res = await fetch('/search-index.json');
+      indexCache = await res.json();
+      return indexCache;
+    }
+
+    function renderItems(items) {
+      if (!resultsBox) return;
+      if (!items.length) {
+        resultsBox.innerHTML = '<div style="padding:18px 12px;color:var(--ink-muted);font-size:13.5px;">未找到匹配的文章</div>';
+        return;
+      }
+      resultsBox.innerHTML = items
+        .map(
+          (item) => `
+          <a class="search-result-item" href="/posts/${item.id}/">
+            <div class="search-result-title">${item.title}</div>
+            <div class="search-result-desc">${item.date} · ${item.tags.map((t) => '#' + t).join(' ')} — ${item.description}</div>
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    async function openModal() {
+      backdrop?.classList.add('open');
+      input?.focus();
+      const data = await ensureIndex();
+      renderItems(data);
+    }
+
+    function closeModal() {
+      backdrop?.classList.remove('open');
+    }
+
+    openBtn?.addEventListener('click', openModal);
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop?.classList.contains('open')) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    input?.addEventListener('input', async () => {
+      const q = input.value.trim().toLowerCase();
+      const data = await ensureIndex();
+      if (!q) {
+        renderItems(data);
+        return;
+      }
+      const filtered = data.filter((item) =>
+        [item.title, item.description, ...(item.tags || []), item.bodySnippet || '']
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+      renderItems(filtered);
+    });
+  })();
+</script> <dialog id="img-lightbox" class="img-lightbox"> <img id="img-lightbox-target" alt=""> </dialog> <script>
+  (() => {
+    // 1. Dual-source Bilibili + YouTube + MP4 Web Component (<video-card>)
+    const biliEmbedBase = ['https:', '', 'player.bilibili.com', 'player.html'].join('/');
+    const biliWatchBase = ['https:', '', 'www.bilibili.com', 'video'].join('/');
+    const ytEmbedBase = ['https:', '', 'www.youtube-nocookie.com', 'embed'].join('/');
+    const ytWatchBase = ['https:', '', 'www.youtube.com', 'watch'].join('/');
+
+    const isSameOriginPath = (rawUrl) => {
+      if (!rawUrl) return false;
+      if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true;
+      if (rawUrl.startsWith('./') || rawUrl.startsWith('../')) return true;
+      try {
+        return new URL(rawUrl, window.location.origin).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    };
+
+    const normalizeLocalUrl = (rawUrl) => {
+      try {
+        return encodeURI(decodeURI(rawUrl));
+      } catch {
+        return encodeURI(rawUrl);
+      }
+    };
+
+    class VideoCardElement extends HTMLElement {
+      connectedCallback() {
+        if (this.dataset.mounted === '1') return;
+        this.dataset.mounted = '1';
+
+        const title = this.getAttribute('title') || '配套视频讲解';
+        const bvid = (this.getAttribute('bvid') || '').trim();
+        const youtube = (this.getAttribute('youtube') || '').trim();
+        const mp4 = (this.getAttribute('mp4') || '').trim();
+        const aspect = this.getAttribute('aspect') === '9:16' ? '9:16' : '16:9';
+
+        const sources = [];
+        if (bvid) {
+          sources.push({
+            key: 'bili',
+            label: 'Bilibili · 内地直连',
+            embedUrl: `${biliEmbedBase}?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`,
+            extUrl: `${biliWatchBase}/${encodeURIComponent(bvid)}/`,
+            extLabel: '去 B 站打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (youtube) {
+          sources.push({
+            key: 'yt',
+            label: 'YouTube · 海外高清',
+            embedUrl: `${ytEmbedBase}/${encodeURIComponent(youtube)}?rel=0`,
+            extUrl: `${ytWatchBase}?v=${encodeURIComponent(youtube)}`,
+            extLabel: '去 YouTube 打开 ↗',
+            autoMount: false,
+          });
+        }
+        if (mp4) {
+          const localMp4 = isSameOriginPath(mp4);
+          const resolvedMp4 = localMp4 ? normalizeLocalUrl(mp4) : mp4;
+          sources.push({
+            key: 'mp4',
+            label: localMp4 ? '本地实演 · MP4' : '原生直链',
+            mp4Url: resolvedMp4,
+            extUrl: resolvedMp4,
+            extLabel: '新窗口播放 ↗',
+            autoMount: localMp4,
+          });
+        }
+        if (!sources.length) return;
+
+        const savedPref = localStorage.getItem('treeeval-video-pref');
+        let activeKey = sources.some((s) => s.key === savedPref) ? savedPref : sources[0].key;
+        const initialSource = sources.find((s) => s.key === activeKey) || sources[0];
+        let loaded = Boolean(initialSource.autoMount);
+
+        this.innerHTML = `
+          <div class="vcard ${aspect === '9:16' ? 'vcard-vertical' : ''}">
+            <div class="vcard-bar">
+              <div class="vcard-title">▶ ${title}</div>
+              <div class="vcard-controls">
+                <div class="vcard-tabs">
+                  ${sources
+                    .map(
+                      (s) =>
+                        `<button type="button" class="vcard-tab" data-source="${s.key}">${s.label}</button>`
+                    )
+                    .join('')}
+                </div>
+                <a class="vcard-ext" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <div class="vcard-stage">
+              <button type="button" class="vcard-cover-btn" style="${loaded ? 'display:none;' : ''}">
+                <span class="vcard-play-icon">▶</span>
+                <span class="vcard-cover-hint">点击加载播放器（按需连接，避免跨域阻塞页面）</span>
+              </button>
+              <div class="vcard-mount" style="display:${loaded ? 'block' : 'none'};width:100%;height:100%;"></div>
+            </div>
+          </div>
+        `;
+
+        const tabs = Array.from(this.querySelectorAll('.vcard-tab'));
+        const extLink = this.querySelector('.vcard-ext');
+        const coverBtn = this.querySelector('.vcard-cover-btn');
+        const mount = this.querySelector('.vcard-mount');
+        let mountedKey = null;
+
+        const mountActivePlayer = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          if (!mount || mountedKey === cur.key) return;
+          mountedKey = cur.key;
+          if (cur.mp4Url) {
+            mount.innerHTML = `<video src="${cur.mp4Url}" controls preload="metadata" playsinline style="width:100%;height:100%;background:#000;display:block;"></video>`;
+          } else {
+            mount.innerHTML = `<iframe src="${cur.embedUrl}" title="${title}" frameborder="0" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0;"></iframe>`;
+          }
+        };
+
+        const syncUI = () => {
+          const cur = sources.find((s) => s.key === activeKey) || sources[0];
+          tabs.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-source') === cur.key);
+          });
+          if (extLink) {
+            extLink.href = cur.extUrl;
+            extLink.textContent = cur.extLabel;
+          }
+          const hint = this.querySelector('.vcard-cover-hint');
+          if (hint) {
+            hint.textContent = `当前线路：${cur.label} · 点击立即播放`;
+          }
+          if (loaded) {
+            if (coverBtn) coverBtn.style.display = 'none';
+            if (mount) mount.style.display = 'block';
+            mountActivePlayer();
+          }
+        };
+
+        coverBtn?.addEventListener('click', () => {
+          loaded = true;
+          syncUI();
+        });
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextKey = btn.getAttribute('data-source');
+            if (!nextKey) return;
+            activeKey = nextKey;
+            localStorage.setItem('treeeval-video-pref', activeKey);
+            loaded = true;
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+    }
+
+    if (!customElements.get('video-card')) {
+      customElements.define('video-card', VideoCardElement);
+    }
+
+    // 2. Click-to-zoom Image Lightbox for article prose images
+    const dialog = document.getElementById('img-lightbox');
+    const targetImg = document.getElementById('img-lightbox-target');
+    document.querySelectorAll('.prose img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => {
+        if (!dialog || !targetImg) return;
+        targetImg.src = img.currentSrc || img.src;
+        targetImg.alt = img.alt || '';
+        dialog.showModal();
+      });
+    });
+    dialog?.addEventListener('click', () => dialog.close());
+  })();
+</script> </body></html>
